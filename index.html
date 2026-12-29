@@ -1,63 +1,178 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>tinyasr on device</title>
+<title>TinyASR — تفريغ صوتي عربي في المتصفح</title>
 <style>
 :root {
-  --bg: #f6f6f4; --surface: #ffffff; --text: #1c1c1a; --muted: #6b6b66; --faint: #a3a39d; --line: #e4e3df;
-  --accent: #2f6fde; --live: #c23b2b; --hl: #fff1b8;
+  --bg: #f6f7f9; --surface: #ffffff; --text: #191c20; --muted: #6a7280; --faint: #9aa3b1; --line: #e3e6eb;
+  --accent: #2563eb; --accent-soft: #e8eefc; --live: #d92d20; --hl: #fff1b8; --ok: #12805c;
+  --radius: 14px; --outfs: 17px;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #131518; --surface: #1d2025; --text: #ececf1; --muted: #9aa3b1; --faint: #6b7280; --line: #2e3238;
+  --accent: #6b9cf0; --accent-soft: #26334f; --live: #e06a5b; --hl: #4a4220; --ok: #4cc38a;
+  color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #151514; --surface: #1e1e1c; --text: #ececea; --muted: #a3a39d; --faint: #6b6b66; --line: #2e2e2b;
-          --accent: #6b9cf0; --live: #e06a5b; --hl: #4a4220; }
+  :root:not([data-theme="light"]) { --bg: #131518; --surface: #1d2025; --text: #ececf1; --muted: #9aa3b1; --faint: #6b7280; --line: #2e3238;
+    --accent: #6b9cf0; --accent-soft: #26334f; --live: #e06a5b; --hl: #4a4220; --ok: #4cc38a; color-scheme: dark; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
-h1 { font-size: 20px; font-weight: 600; margin: 0 0 2px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 20px 16px 72px; }
+header.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+h1 { font-size: 21px; font-weight: 700; margin: 0 0 2px; }
 a { color: var(--accent); }
-.sub { color: var(--muted); font-size: 13px; }
-.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 18px 0 12px; }
-button, select, label.file { max-width: 100%; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; }
+.sub { color: var(--muted); font-size: 13px; max-width: 560px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12.5px; color: var(--muted);
+        background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
+.pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+.pill.ready .dot { background: var(--ok); } .pill.loading .dot { background: var(--accent); animation: pulse 1s infinite alternate; }
+@keyframes pulse { from { opacity: .35; } to { opacity: 1; } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-top: 16px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+button, select, label.file, input[type="number"] { max-width: 100%; font: inherit; color: var(--text); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; }
 button, label.file { cursor: pointer; }
-button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:hover, label.file:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; padding: 10px 22px; }
 button.on { background: var(--live); border-color: var(--live); color: #fff; }
 button:disabled, select:disabled { opacity: .5; cursor: default; }
 label.file input { display: none; }
-#status { color: var(--muted); font-size: 13px; min-height: 20px; margin: 8px 0; }
-#lid { color: var(--muted); font-size: 12px; margin: -4px 0 8px; font-variant-numeric: tabular-nums; }
-#player { width: 100%; margin: 8px 0; display: none; max-height: 360px; border-radius: 8px; }
-#dl { position: sticky; top: 0; z-index: 5; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 8px 0; font-size: 14px; }
-#out { unicode-bidi: plaintext; text-align: start; /* Persian lines right-to-left, each line by its own text */ background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-height: 200px;
-       max-height: 60vh; overflow-y: auto; font-size: 17px; line-height: 1.6; white-space: pre-wrap; }
+#mic { font-size: 16px; }
+label.lbl { font-size: 12.5px; color: var(--muted); display: block; margin-bottom: 4px; }
+#status { color: var(--muted); font-size: 13px; min-height: 20px; margin: 6px 2px 0; }
+#lid { color: var(--muted); font-size: 12px; margin: 2px 2px 0; font-variant-numeric: tabular-nums; }
+#player { width: 100%; margin: 10px 0 0; display: none; max-height: 360px; border-radius: 10px; }
+#dl { background: var(--accent-soft); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-top: 12px; font-size: 14px; }
+#out { unicode-bidi: plaintext; text-align: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px; margin-top: 14px; min-height: 220px; max-height: 55vh; overflow-y: auto; font-size: var(--outfs); line-height: 1.8; white-space: pre-wrap; }
 .tail { color: var(--muted); }
 .w.click { cursor: pointer; border-radius: 3px; }
 .w.now { background: var(--hl); }
 .empty { color: var(--faint); font-size: 15px; }
-progress { width: 160px; height: 8px; vertical-align: middle; }
+progress { width: 170px; height: 8px; vertical-align: middle; accent-color: var(--accent); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.actions button { font-size: 13.5px; padding: 6px 12px; }
+/* settings drawer */
+#scrim { position: fixed; inset: 0; background: rgba(0,0,0,.38); z-index: 40; }
+#settings { position: fixed; top: 0; bottom: 0; inset-inline-end: 0; width: min(380px, 92vw); z-index: 50; overflow-y: auto;
+  background: var(--surface); border-inline-start: 1px solid var(--line); padding: 18px; box-shadow: 0 0 32px rgba(0,0,0,.2); }
+#settings h2 { font-size: 17px; margin: 0 0 4px; }
+#settings p.hint { color: var(--muted); font-size: 12.5px; margin: 0 0 14px; }
+#settings fieldset { border: 1px solid var(--line); border-radius: 12px; margin: 0 0 14px; padding: 12px 14px; }
+#settings legend { font-size: 13px; font-weight: 700; color: var(--accent); padding: 0 6px; }
+#settings .row { margin: 10px 0; }
+#settings .row label { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; }
+#settings .row small { display: block; color: var(--faint); font-size: 12px; margin-top: 3px; }
+#settings select, #settings input[type="number"] { padding: 6px 10px; }
+#settings input[type="range"] { width: 150px; accent-color: var(--accent); }
+#settings .val { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; min-width: 44px; text-align: end; }
+#settings .switch { position: relative; width: 42px; height: 24px; flex: none; }
+#settings .switch input { opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+#settings .switch i { position: absolute; inset: 0; background: var(--line); border-radius: 999px; pointer-events: none; transition: .15s; }
+#settings .switch i::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: .15s; }
+#settings .switch input:checked + i { background: var(--accent); }
+#settings .switch input:checked + i::after { transform: translateX(-18px); }
+[dir="ltr"] #settings .switch input:checked + i::after { transform: translateX(18px); }
+@media (max-width: 560px) { h1 { font-size: 18px; } #out { min-height: 160px; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>tinyasr on device — تفريغ صوتي عربي في المتصفح</h1>
-  <div class="sub">Speech recognition running in this page (WebAssembly): no audio leaves the device.
-    <a href="https://github.com/dkaraush/tinyasr">tinyasr</a></div>
-  <div class="bar">
-    <button id="mic" class="primary" disabled>● Record</button>
-    <select id="model" disabled></select>
-    <select id="lang" disabled></select>
-    <label class="file" id="filebtn">Transcribe a file…<input type="file" id="file" accept="audio/*,video/*" disabled></label>
-    <button id="clear" disabled>Clear</button>
-    <button id="save" hidden>Save audio</button>
+  <header class="top">
+    <div>
+      <h1>تفريغ صوتي عربي</h1>
+      <div class="sub">التعرف على الكلام يعمل بالكامل داخل متصفحك (TinyASR / WebAssembly) — صوتك لا يغادر جهازك أبداً.
+        <a href="https://github.com/dkaraush/tinyasr" target="_blank" rel="noopener">tinyasr</a></div>
+      <div class="pill loading" id="modelpill"><span class="dot"></span><span id="modelstate">جارٍ تجهيز المحرك…</span></div>
+    </div>
+    <button id="openSettings" title="الإعدادات">⚙️ الإعدادات</button>
+  </header>
+
+  <div class="card">
+    <div class="bar">
+      <button id="mic" class="primary" disabled>● تسجيل</button>
+      <span><label class="lbl" for="model">النموذج</label><select id="model" disabled></select></span>
+      <span id="langwrap"><label class="lbl" for="lang">اللغة</label><select id="lang" disabled></select></span>
+      <label class="file" id="filebtn">📁 تفريغ ملف…<input type="file" id="file" accept="audio/*,video/*" disabled></label>
+    </div>
+    <div id="dl" hidden></div>
+    <div id="status">جارٍ التحميل…</div>
+    <div id="lid" hidden></div>
+    <video id="player" controls></video>
   </div>
-  <div id="dl" hidden></div>
-  <div id="status">Loading…</div>
-  <div id="lid" hidden></div>
-  <video id="player" controls></video>
-  <div id="out"><span class="empty">Transcript appears here. Record, or drop an audio or video file on the page.</span></div>
+
+  <div id="out"><span class="empty">سيظهر النص المفرّغ هنا. اضغط «تسجيل» وتحدث، أو اسحب ملفاً صوتياً وأفلته في أي مكان بالصفحة.</span></div>
+
+  <div class="actions">
+    <button id="copytxt" disabled>📋 نسخ النص</button>
+    <button id="downtxt" disabled>⬇️ تنزيل ‎.txt‎</button>
+    <button id="save" hidden>💾 حفظ التسجيل ‎.wav‎</button>
+    <button id="clear" disabled>🗑️ مسح</button>
+  </div>
 </main>
+
+<div id="scrim" hidden></div>
+<aside id="settings" hidden aria-label="الإعدادات">
+  <h2>الإعدادات</h2>
+  <p class="hint">تُحفظ الإعدادات في متصفحك وتُطبَّق تلقائياً. بعضها يحتاج إعادة تحميل الصفحة.</p>
+
+  <fieldset><legend>النموذج والدقة</legend>
+    <div class="row"><label>عرض الحزمة (Beam) — الدقة مقابل السرعة
+      <select id="set-beam">
+        <option value="1">سريع (Greedy)</option>
+        <option value="2">متوازن (2)</option>
+        <option value="4">دقيق (4)</option>
+      </select></label>
+      <small>يؤثر على المراجعة النهائية للنص. البث المباشر دائماً سريع. يُطبَّق من التسجيل التالي.</small></div>
+    <div class="row"><label>تقسيم الفقرات تلقائياً
+      <span class="switch"><input type="checkbox" id="set-para" checked><i></i></span></label>
+      <small>يُطبَّق على النماذج المحمّلة بعد التغيير (أعد تحميل الصفحة لتطبيقه فوراً).</small></div>
+    <div class="row"><label>التحميل المسبق للنموذج العربي
+      <span class="switch"><input type="checkbox" id="set-preload" checked><i></i></span></label>
+      <small>يحمّل <span dir="ltr">ar.tzf</span> (~31MB) في الخلفية فور فتح الصفحة.</small></div>
+    <div class="row"><label>عدد الأنوية (Threads)
+      <select id="set-threads">
+        <option value="0">تلقائي</option><option value="1">1 — أبطأ، أخف</option><option value="2">2</option><option value="4">حتى 4</option>
+      </select></label>
+      <small>يحتاج إعادة تحميل الصفحة بعد التغيير.</small></div>
+  </fieldset>
+
+  <fieldset><legend>الصوت والميكروفون</legend>
+    <div class="row"><label>كسب الميكروفون (Gain)
+      <span><input type="range" id="set-gain" min="0.3" max="2.5" step="0.1"><span class="val" id="set-gain-val"></span></span></label>
+      <small>ارفعها إن كان صوتك منخفضاً، واخفضها إن كان يتشوّه.</small></div>
+    <div class="row"><label>صوت خام بدون معالجة المتصفح
+      <span class="switch"><input type="checkbox" id="set-raw" checked><i></i></span></label>
+      <small>إلغاء تفعيل إلغاء الضوضاء/الصدى التلقائي بالمتصفح (النموذج مدرَّب على صوت خام).</small></div>
+  </fieldset>
+
+  <fieldset><legend>كشف اللغة التلقائي</legend>
+    <div class="row"><label>ثقة كشف اللغة (tinylid)
+      <select id="set-lidconf">
+        <option value="low">منخفضة — تبديل أسرع</option>
+        <option value="med">متوسطة (افتراضي)</option>
+        <option value="high">عالية — تبديل أصعب</option>
+      </select></label>
+      <small>يعمل فقط عند اختيار «كشف تلقائي» في قائمة النموذج.</small></div>
+  </fieldset>
+
+  <fieldset><legend>الواجهة</legend>
+    <div class="row"><label>المظهر
+      <select id="set-theme"><option value="auto">تلقائي (النظام)</option><option value="light">فاتح</option><option value="dark">داكن</option></select></label></div>
+    <div class="row"><label>حجم خط النص
+      <span><input type="range" id="set-font" min="14" max="24" step="1"><span class="val" id="set-font-val"></span></span></label></div>
+    <div class="row"><label>إظهار الطوابع الزمنية
+      <span class="switch"><input type="checkbox" id="set-ts"><i></i></span></label>
+      <small>يعرض وقت بداية كل كلمة بجانبها (النقر على الكلمة يشغّل الصوت من عندها أصلاً).</small></div>
+  </fieldset>
+
+  <button id="closeSettings">✕ إغلاق</button>
+</aside>
 
 <script id="threads-src" type="text/plain">
 // Each engine has its own memory and helpers: live recognition and language ID can run concurrently.
@@ -120,7 +235,7 @@ async function instantiate(m, name) {
 // session logic (streaming pass, re-decodes, Silero VAD, end of turn) is in the library; this only moves bytes and JSON.
 let x = null;
 const models = {};  // file -> tinyasr_models pointer
-const BEAM = 1;  // beam width of the full-context pass (0: the library's default, 4; 1: greedy): greedy, beam 4 is ~20% slower in wasm
+let BEAM = 1;  // beam width of the full-context pass (0: the library's default, 4; 1: greedy): greedy, beam 4 is ~20% slower in wasm. Changed via {type:"setBeam"} (applies to sessions started after)
 let S = 0, M = 0;
 function put(b) { const p = x.tinyasr_alloc(b.length); mem().set(b, p); return [p, b.length]; }
 function cstr(s) { return put(new TextEncoder().encode(s + "\0")); }
@@ -167,7 +282,10 @@ function stop() {
 onmessage = async ev => {
   const m = ev.data;
   try {
-    if (m.type === "init") {
+    if (m.type === "setBeam") {
+      BEAM = m.beam | 0;  // fixed per session/file object: takes effect from the next recording or file
+    } else if (m.type === "init") {
+      if (m.beam !== undefined) BEAM = m.beam | 0;
       vad = new Uint8Array(m.vad);
       para = m.para ? new Uint8Array(m.para) : null;
       x = await instantiate(m, "tinyasr");
@@ -270,6 +388,21 @@ onmessage = async ev => {
 <script>
 const $ = id => document.getElementById(id);
 const status = s => $("status").innerHTML = s;
+
+// ---- user settings (persisted in this browser; see the settings panel) ----
+// beam: full-context beam width (1 greedy .. 4 accurate). gain: mic multiplier. raw: skip browser AEC/NS/AGC.
+// threadsCap: 0 = auto (up to 4). lidConf: low|med|high scales tinylid thresholds. para: tinypar paragraphing.
+// preload: download the Arabic model in the background on boot. theme/font/ts: pure UI.
+const SETTINGS_KEY = "tinyasr.settings.v1";
+const SETTINGS = Object.assign({ beam: 1, gain: 1, raw: true, threadsCap: 0, lidConf: "med", para: true, preload: true, theme: "auto", font: 17, ts: false },
+  (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"); } catch { return {}; } })());
+const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(SETTINGS)); } catch {} };
+function applyTheme() {
+  if (SETTINGS.theme === "auto") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.dataset.theme = SETTINGS.theme;
+  document.documentElement.style.setProperty("--outfs", SETTINGS.font + "px");
+}
+applyTheme();
 const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 
 // models next to the page (repository root: models/); downloaded on first use. They're stored gzip-compressed
@@ -405,10 +538,18 @@ const MODEL_OF = { ar: MODELS.findIndex(m => m.file === "ar.tzf"), en: 0, ru: 0,
   tk: MODELS.findIndex(m => m.file === "tk.tzf") };
 // tinylid runs once the speech heard so far (pauses not counted) is this long; its top language counts when this sure.
 // Later checks hear more and can still correct an earlier verdict (a short window is often unsure or wrong).
-const LID_AT = [[1, 0.85], [2, 0.75], [5, 0.6], [10, 0.6], [20, 0.6]];
+const LID_AT_BASE = [[1, 0.85], [2, 0.75], [5, 0.6], [10, 0.6], [20, 0.6]];
+let LID_AT = LID_AT_BASE;
 // An unsure answer (at Stop, or for a file) replaces the current / remembered language only from this probability: on 949 unsure clips
 // (0.7-2.5 s of en / ru / uk speech) the top language was right in 15-34% below it, in 51-55% above
-const LID_MOVE = 0.4;
+let LID_MOVE = 0.4;
+// settings: lidConf shifts every tinylid confidence threshold (low: switch sooner, high: only when sure)
+function applyLidConf() {
+  const d = SETTINGS.lidConf === "low" ? -0.15 : SETTINGS.lidConf === "high" ? 0.15 : 0;
+  LID_AT = LID_AT_BASE.map(([s, p]) => [s, Math.min(0.97, Math.max(0.3, p + d))]);
+  LID_MOVE = Math.min(0.8, Math.max(0.15, 0.4 + d));
+}
+applyLidConf();
 // a model's code as shown: the language's own name, and for a variant ("uz-Cyrl", "uz-Latin-Russian") its label: the
 // browser's script / region names when it knows each subtag ("Cyrillic"), else the subtags capitalized, joined by ", "
 // ("Latin, Russian"); an app first looks up its own string Language<Subtags> (LanguageUzLatinRussian)
@@ -474,7 +615,8 @@ $("lang").addEventListener("change", () => {
   if (t.includes("-")) try { localStorage.setItem("tinyasr.variant." + base(t), t); } catch {}
 });
 
-const threads = self.crossOriginIsolated && typeof SharedArrayBuffer === "function" ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+const threads = self.crossOriginIsolated && typeof SharedArrayBuffer === "function"
+  ? Math.min(SETTINGS.threadsCap > 0 ? SETTINGS.threadsCap : 4, navigator.hardwareConcurrency || 1) : 1;
 const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.arrayBuffer(); });
 function engineWorker(id) {
   const src = URL.createObjectURL(new Blob([$("threads-src").textContent, $(id).textContent], { type: "text/javascript" }));
@@ -486,7 +628,7 @@ function engineWorker(id) {
   return w;
 }
 async function boot() {
-  $("model").insertAdjacentHTML("beforeend", `<option value="auto">Auto-detect language</option>`);
+  $("model").insertAdjacentHTML("beforeend", `<option value="auto">كشف تلقائي للغة</option>`);
   for (const [i, M] of MODELS.entries()) $("model").insertAdjacentHTML("beforeend", `<option value="${i}">${esc(M.name)}</option>`);
   $("model").value = "auto";
   fillLangs();
@@ -499,7 +641,8 @@ async function boot() {
   ]);
   worker = engineWorker("worker-src");
   worker.onmessage = onWorker;
-  worker.postMessage({ type: "init", wasm, vad, para, mt, threads, helper: $("helper-src").textContent }, [wasm, vad].concat(para ? [para] : []).concat(mt ? [mt] : []));
+  if (!SETTINGS.para) para = null;  // settings: paragraphing off (takes effect for models loaded from now on)
+  worker.postMessage({ type: "init", wasm, vad, para, mt, threads, beam: SETTINGS.beam, helper: $("helper-src").textContent }, [wasm, vad].concat(para ? [para] : []).concat(mt ? [mt] : []));
 }
 
 // download a model (with progress) and hand it to the worker; resolves once it is loaded there
@@ -510,16 +653,20 @@ function getModel(i) {
   let done; const p = new Promise(r => done = r); loading[M.file] = { p, done };
   (async () => {
     const dl = $("dl"); dl.hidden = false;
-    const show = (a, b) => dl.innerHTML = `Downloading the ${esc(M.name)} model… <progress value="${a}" max="${b || 1}"></progress> ${(a / 1e6).toFixed(1)} / ${(b / 1e6).toFixed(1)} MB`;
+    const show = (a, b) => dl.innerHTML = `جارٍ تنزيل نموذج ${esc(M.name)}… <progress value="${a}" max="${b || 1}"></progress> ${(a / 1e6).toFixed(1)} / ${(b / 1e6).toFixed(1)} MB`;
     try {
       const r = await fetchModelFile(BASE + M.file);
       const total = +r.headers.get("content-length") || M.mb * 1e6, rd = r.body.getReader(), parts = [];
       let got = 0; show(0, total);
       for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; show(got, total); }
-      dl.innerHTML = `Loading the ${esc(M.name)} model…`;
+      dl.innerHTML = `جارٍ تحميل النموذج في المحرك…`;
       const buf = await gunzip(await new Blob(parts).arrayBuffer());
       worker.postMessage({ type: "model", file: M.file, buf }, [buf]);
-    } catch (err) { dl.innerHTML = `Could not download ${esc(BASE + M.file)}: ${esc(err.message)}`; }
+    } catch (err) {
+      dl.innerHTML = `تعذّر تنزيل ${esc(BASE + M.file)}: ${esc(err.message)}`;
+      delete loading[M.file]; done();  // settle: a failed background preload must not hang later getModel calls
+      setModelPill("تعذّر تحميل النموذج — أعد المحاولة بالتسجيل", "idle");
+    }
   })();
   return p;
 }
@@ -530,7 +677,8 @@ function spans(ws, pi) {
   const click = pi !== undefined && paraSrc[pi];
   return ws.map((w, i) => {
     if (w.text === "\n" || w.text === "\n\n") return w.text;
-    return (i && !w.join ? " " : "") +
+    const ts = SETTINGS.ts && typeof w.start === "number" ? `<span style="color:var(--faint);font-size:.62em" dir="ltr">[${Math.floor(w.start / 60)}:${String(Math.floor(w.start % 60)).padStart(2, "0")}]</span> ` : "";
+    return (i && !w.join ? " " : "") + ts +
       (click ? `<span class="w click" data-t="${w.start.toFixed(2)}" data-p="${pi}">${esc(w.text)}</span>` : esc(w.text));
   }).join("");
 }
@@ -540,7 +688,7 @@ const frozenEl = document.createElement("span"), openEl = document.createElement
 tailEl.className = "tail";
 function show() {
   const out = $("out");
-  if (!frozen.length && !openW.length && !tail.length) { out.innerHTML = '<span class="empty">Transcript appears here. Record, or drop an audio or video file on the page.</span>'; return; }
+  if (!frozen.length && !openW.length && !tail.length) { out.innerHTML = '<span class="empty">سيظهر النص المفرّغ هنا. اضغط «تسجيل» وتحدث، أو اسحب ملفاً صوتياً وأفلته في أي مكان بالصفحة.</span>'; return; }
   if (!out.contains(frozenEl)) { out.innerHTML = ""; out.append(frozenEl, openEl, tailEl); }
   openEl.innerHTML = (frozen.length && openW.length && !openW[0].join ? " " : "") + spans(openW);
   tailEl.innerHTML = tail.length ? ((frozen.length || openW.length) && !tail[0].join ? " " : "") + spans(tail) : "";
@@ -559,13 +707,21 @@ function clearText() {
 }
 
 let rtfHint = "";
+function setModelPill(text, cls) { const p = $("modelpill"); if (!p) return; p.className = "pill" + (cls ? " " + cls : ""); $("modelstate").textContent = text; }
 function onWorker(ev) {
   const m = ev.data;
   if (m.type === "ready") {
     ready = true; ["mic", "model", "lang", "clear", "file"].forEach(id => $(id).disabled = false);
-    status(`Ready${m.threads > 1 ? ` (${m.threads} threads)` : ""}. The speech model downloads when you first use it (about 31 MB).`);
+    status(`جاهز${m.threads > 1 ? ` (${m.threads} أنوية)` : ""}.`);
+    // settings: preload the Arabic model in the background so the first recording is instant (mic/file calls join the same download)
+    if (SETTINGS.preload) {
+      const i = MODEL_OF[lastLang()];
+      setModelPill("جارٍ تحميل النموذج العربي في الخلفية…", "loading");
+      getModel(i).then(() => { if (loaded[MODELS[i].file]) setModelPill(`النموذج جاهز: ${MODELS[i].name}`, "ready"); });
+    } else setModelPill("المحرك جاهز — سيُحمَّل النموذج عند أول استخدام", "ready");
   } else if (m.type === "loaded") {
-    loaded[m.file] = true; $("dl").hidden = true; loading[m.file].done();
+    loaded[m.file] = true; $("dl").hidden = true; loading[m.file] && loading[m.file].done();
+    setModelPill(`النموذج جاهز: ${MODELS.find(M => M.file === m.file)?.name || m.file}`, "ready");
   } else if (m.type === "error") {
     status("Error: " + esc(m.text));
   } else if (m.type === "events") {
@@ -675,7 +831,7 @@ $("mic").onclick = async () => {
     recAudio = [];
     newPara();  // a new recording, a new paragraph
     const rec = { lang: startLang, file: MODELS[mi].file, step: 0, busy: false, done: false, para: paras[paras.length - 1] };
-    let peak = 0, heard = 0, raw = true;
+    let peak = 0, heard = 0, raw = SETTINGS.raw;  // settings: raw mic (no browser AEC/NS/AGC) unless user opted into processing
     const onChunk = x => {
       for (const v of x) peak = Math.max(peak, Math.abs(v));
       heard += x.length;
@@ -692,14 +848,15 @@ $("mic").onclick = async () => {
           status(`No sound from the microphone "${esc(t?.label || "default")}" (${st.sampleRate || recording.ctx.sampleRate} Hz, peak ${peak ? (20 * Math.log10(peak)).toFixed(0) + " dBFS" : "exactly 0"}): it may be muted, or not the input you speak into.`);
         }
       }
+      if (SETTINGS.gain !== 1) for (let k = 0; k < x.length; k++) x[k] = Math.max(-1, Math.min(1, x[k] * SETTINGS.gain));  // settings: mic gain (after the silence check, which uses the raw peak)
       recAudio.push(x.slice()); worker.postMessage({ type: "audio", x }, [x.buffer]);
       if (auto()) autoStep(rec);
     };
-    const { stream, ctx } = await openMic(true, onChunk);
+    const { stream, ctx } = await openMic(SETTINGS.raw, onChunk);
     worker.postMessage({ type: "start", file: MODELS[mi].file, lang: code(MODELS[mi].file, startLang || theLang()) });
     recording = { stream, ctx, rec };
-    $("mic").disabled = false; $("mic").textContent = "■ Stop"; $("mic").classList.add("on");
-    status(auto() ? `Listening… (${esc(langName(startLang))}, detecting the language)` : "Listening…");
+    $("mic").disabled = false; $("mic").textContent = "■ إيقاف"; $("mic").classList.add("on");
+    status(auto() ? `جارٍ الاستماع… (${esc(langName(startLang))}، جارٍ كشف اللغة)` : "جارٍ الاستماع… تحدث الآن");
   } catch (err) { busy(false); status("Microphone: " + esc(err.message)); }
 };
 // one detection at a time, at 1, 2 and 5 s of speech (pauses do not count); a sure answer that is not the current language switches
@@ -787,8 +944,8 @@ function stopMic() {
   closeMic(r);
   if (auto() && r.rec && !r.rec.cleared) finalCheck(r.rec);
   worker.postMessage({ type: "stop" });
-  $("mic").textContent = "● Record"; $("mic").classList.remove("on"); busy(false);
-  status("Stopped.");
+  $("mic").textContent = "● تسجيل"; $("mic").classList.remove("on"); busy(false);
+  status("توقف التسجيل.");
   $("save").hidden = !recAudio.length;
   // the recording becomes playable: click a word to hear it from there, words light up as it plays
   const pi = r.rec ? paras.indexOf(r.rec.para) : -1;
@@ -877,6 +1034,42 @@ $("player").addEventListener("timeupdate", () => {
   document.querySelectorAll(".w.click").forEach(w => { w.classList.remove("now"); if (w.dataset.p === pl.dataset.p && +w.dataset.t <= t) cur = w; });
   if (cur) cur.classList.add("now");
 });
+
+// ---- settings panel + transcript actions ----
+function syncSettingsUI() {
+  $("set-beam").value = String(SETTINGS.beam);
+  $("set-para").checked = SETTINGS.para;
+  $("set-preload").checked = SETTINGS.preload;
+  $("set-threads").value = String(SETTINGS.threadsCap);
+  $("set-gain").value = SETTINGS.gain; $("set-gain-val").textContent = "×" + Number(SETTINGS.gain).toFixed(1);
+  $("set-raw").checked = SETTINGS.raw;
+  $("set-lidconf").value = SETTINGS.lidConf;
+  $("set-theme").value = SETTINGS.theme;
+  $("set-font").value = SETTINGS.font; $("set-font-val").textContent = SETTINGS.font + "px";
+  $("set-ts").checked = SETTINGS.ts;
+}
+function openSettings(open) { $("settings").hidden = !open; $("scrim").hidden = !open; if (open) syncSettingsUI(); }
+$("openSettings").onclick = () => openSettings(true);
+$("closeSettings").onclick = () => openSettings(false);
+$("scrim").onclick = () => openSettings(false);
+document.addEventListener("keydown", e => { if (e.key === "Escape") openSettings(false); });
+let reloadSuggested = false;
+function suggestReload() { if (!reloadSuggested) { reloadSuggested = true; status("حُفظ الإعداد — أعد تحميل الصفحة لتطبيقه بالكامل."); } }
+$("set-beam").onchange = e => { SETTINGS.beam = +e.target.value; saveSettings(); if (worker) worker.postMessage({ type: "setBeam", beam: SETTINGS.beam }); status("حُفظت الدقة — تُطبَّق من التسجيل أو الملف التالي."); };
+$("set-para").onchange = e => { SETTINGS.para = e.target.checked; saveSettings(); suggestReload(); };
+$("set-preload").onchange = e => { SETTINGS.preload = e.target.checked; saveSettings(); };
+$("set-threads").onchange = e => { SETTINGS.threadsCap = +e.target.value; saveSettings(); suggestReload(); };
+$("set-gain").oninput = e => { SETTINGS.gain = +e.target.value; $("set-gain-val").textContent = "×" + SETTINGS.gain.toFixed(1); saveSettings(); };
+$("set-raw").onchange = e => { SETTINGS.raw = e.target.checked; saveSettings(); };
+$("set-lidconf").onchange = e => { SETTINGS.lidConf = e.target.value; applyLidConf(); saveSettings(); };
+$("set-theme").onchange = e => { SETTINGS.theme = e.target.value; applyTheme(); saveSettings(); };
+$("set-font").oninput = e => { SETTINGS.font = +e.target.value; $("set-font-val").textContent = SETTINGS.font + "px"; applyTheme(); saveSettings(); };
+$("set-ts").onchange = e => { SETTINGS.ts = e.target.checked; saveSettings(); renderFrozen(); show(); };
+syncSettingsUI();
+$("copytxt").disabled = $("downtxt").disabled = false;
+const transcriptText = () => $("out").innerText.replace(/^\s+|\s+$/g, "");
+$("copytxt").onclick = async () => { const t = transcriptText(); if (!t) { status("لا يوجد نص بعد."); return; } try { await navigator.clipboard.writeText(t); status("نُسخ النص إلى الحافظة."); } catch (err) { status("تعذّر النسخ: " + esc(err.message)); } };
+$("downtxt").onclick = () => { const t = transcriptText(); if (!t) { status("لا يوجد نص بعد."); return; } const a = document.createElement("a"), d = new Date(); a.href = URL.createObjectURL(new Blob([t], { type: "text/plain;charset=utf-8" })); a.download = `tinyasr-${d.toISOString().slice(0, 19).replace(/[T:]/g, "-")}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); status("تم تنزيل النص."); };
 
 // threads need the page cross-origin isolated (COOP / COEP headers), which a static host (GitHub Pages) can't send:
 // sw.js adds them to every response; the first visit reloads once it controls the page (once: if isolation still
