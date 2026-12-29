@@ -407,9 +407,10 @@ const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", 
 
 // models next to the page (repository root: models/); downloaded on first use. They're stored gzip-compressed
 // (name.gz, unpacked here); a plain file of the name is used when there's no .gz. mb: the download (gzip) size
-// Models are served from the official tinyasr GitHub Pages CDN (CORS: *), so this repo stays tiny (~4 MB) and
-// no 31 MB .tzf.gz has to be committed. To self-host a model instead, drop it next to the page and set BASE = "./models/".
-const BASE = "https://dkaraush.github.io/tinyasr/models/";
+// Arabic and the required support models ship with this app, so Arabic works without a runtime model download.
+// Other optional language models fall back to the official TinyASR CDN when selected.
+const BASE = "./models/";
+const REMOTE_MODELS = "https://dkaraush.github.io/tinyasr/models/";
 // langs: what the page offers; English only in en-ru-uk (the other models still write English words said inside their speech)
 const MODELS = [
   { file: "en-ru-uk.tzf", name: "English, Russian, Ukrainian", langs: ["en", "ru", "uk"], mb: 33.4 },
@@ -484,13 +485,22 @@ const MODELS = [
   // Bengali (TZF7, tinyasr 9: Zapformer c6 NO LSTM, dedicated 3.3k h SraVaani+OmiKhan+Gemma4 + native English CS)
   { file: "bn.tzf", name: "Bengali", langs: ["bn"], mb: 34.2 },
 ];
-// fetches name.gz, or name itself when there's no .gz
+// Prefer files bundled with this site. Optional languages that were not bundled fall back to the
+// official CDN. The Arabic model and startup assets below are all present in ./models/.
 async function fetchModelFile(name) {
   const r = await fetch(name + ".gz");
   if (r.ok) return r;
   const plain = await fetch(name);
   if (!plain.ok) throw new Error(`${name}: ${plain.status} ${plain.statusText}`);
   return plain;
+}
+async function fetchBundledOrRemote(name) {
+  try { return await fetchModelFile(name); }
+  catch (localErr) {
+    const remote = name.startsWith(BASE) ? REMOTE_MODELS + name.slice(BASE.length) : name;
+    if (remote === name) throw localErr;
+    return fetchModelFile(remote);
+  }
 }
 // gzip data unpacked; anything else as it is (a plain file, or one the server already unpacked: Content-Encoding)
 async function gunzip(buf) {
@@ -635,8 +645,8 @@ async function boot() {
   lidBoot().catch(err => console.warn("tinylid:", err));
   const [wasm, vad, para, mt] = await Promise.all([
     pick("tinyasr"),
-    fetchModelFile(BASE + "silero_vad.onnx").then(r => r.arrayBuffer()).then(gunzip),
-    fetchModelFile(BASE + "tinypar.tpar").then(r => r.arrayBuffer()).then(gunzip).catch(() => null),
+    fetchBundledOrRemote(BASE + "silero_vad.onnx").then(r => r.arrayBuffer()).then(gunzip),
+    fetchBundledOrRemote(BASE + "tinypar.tpar").then(r => r.arrayBuffer()).then(gunzip).catch(() => null),
     threads > 1 ? pick("tinyasr-mt").catch(() => null) : null,
   ]);
   worker = engineWorker("worker-src");
@@ -655,7 +665,7 @@ function getModel(i) {
     const dl = $("dl"); dl.hidden = false;
     const show = (a, b) => dl.innerHTML = `جارٍ تنزيل نموذج ${esc(M.name)}… <progress value="${a}" max="${b || 1}"></progress> ${(a / 1e6).toFixed(1)} / ${(b / 1e6).toFixed(1)} MB`;
     try {
-      const r = await fetchModelFile(BASE + M.file);
+      const r = await fetchBundledOrRemote(BASE + M.file);
       const total = +r.headers.get("content-length") || M.mb * 1e6, rd = r.body.getReader(), parts = [];
       let got = 0; show(0, total);
       for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; show(got, total); }
@@ -754,7 +764,7 @@ async function lidBoot() {
   // tinylid is in tinyasr's WebAssembly (the same files the recognizer loads: cached after the first)
   const [wasm, model, mt] = await Promise.all([
     pick("tinyasr"),
-    fetchModelFile(BASE + "tinylid.bin").then(r => r.arrayBuffer()).then(gunzip),
+    fetchBundledOrRemote(BASE + "tinylid.bin").then(r => r.arrayBuffer()).then(gunzip),
     threads > 1 ? pick("tinyasr-mt").catch(() => null) : null,
   ]);
   lid = engineWorker("lid-src");
