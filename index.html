@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TinyASR — تفريغ صوتي عربي في المتصفح</title>
+<title>TinyASR | تفريغ الصوت إلى نص</title>
+<meta name="description" content="حوّل التسجيلات والملفات الصوتية إلى نص عربي، على جهازك وبدون رفع ملفاتك.">
+<meta name="theme-color" content="#11644e">
 <style>
 :root {
   --bg: #f6f7f9; --surface: #ffffff; --text: #191c20; --muted: #6a7280; --faint: #9aa3b1; --line: #e3e6eb;
@@ -79,52 +81,111 @@ progress { width: 170px; height: 8px; vertical-align: middle; accent-color: var(
 #settings .switch input:checked + i::after { transform: translateX(-18px); }
 [dir="ltr"] #settings .switch input:checked + i::after { transform: translateX(18px); }
 @media (max-width: 560px) { h1 { font-size: 18px; } #out { min-height: 160px; } }
+
+/* Arabic-first workspace. Fonts are bundled (SIL OFL); no external UI dependencies. */
+@font-face{font-family:"Plex Arabic";src:url("./fonts/IBMPlexSansArabic-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Plex Arabic";src:url("./fonts/IBMPlexSansArabic-Medium.ttf") format("truetype");font-weight:500 600;font-display:swap}
+@font-face{font-family:"Plex Arabic";src:url("./fonts/IBMPlexSansArabic-Bold.ttf") format("truetype");font-weight:700 900;font-display:swap}
+:root {--bg:#f4f7f5;--surface:#fff;--text:#142c24;--muted:#536d63;--faint:#718880;--line:#dce7e1;--accent:#13664e;--accent-soft:#e7f3ed;--ok:#16734e;--hl:#e0ef9b;--radius:18px;--shadow:0 2px 8px #133c2310}
+:root[data-theme="dark"]{--bg:#101b18;--surface:#172722;--text:#ecf7f0;--muted:#b0c5bb;--faint:#8ea99d;--line:#30463d;--accent:#8de2ab;--accent-soft:#263f34;--ok:#9de0af;--hl:#426248;--shadow:0 2px 8px #0003}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101b18;--surface:#172722;--text:#ecf7f0;--muted:#b0c5bb;--faint:#8ea99d;--line:#30463d;--accent:#8de2ab;--accent-soft:#263f34;--ok:#9de0af;--hl:#426248;--shadow:0 2px 8px #0003}}
+body{font-family:"Plex Arabic","IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;line-height:1.7}
+main{max-width:1180px;padding:26px 24px 36px}
+header.top{align-items:center;border-bottom:1px solid var(--line);padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brandmark{width:42px;height:42px;display:grid;place-items:center;background:var(--accent);color:var(--surface);border-radius:12px;flex:none}
+.brandmark svg{width:25px;height:25px}
+.brand strong{display:block;font-size:16px;line-height:1.2;letter-spacing:.03em;direction:ltr;text-align:right}
+.brand small{color:var(--muted);font-size:12px}
+.top-tools{display:flex;align-items:center;gap:8px}
+button,select,label.file{min-height:42px;box-shadow:none;transition:background .15s,border-color .15s}
+button:focus-visible,select:focus-visible,label.file:focus-within,input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+button.primary{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+button.on{background:var(--live);border-color:var(--live);color:#fff}
+button.icon-button{display:inline-flex;gap:8px;align-items:center;padding:8px 12px;font-weight:bold}
+.icon-button svg,.small-icon{width:18px;height:18px;flex:none;vertical-align:middle}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;padding:36px 0 22px}
+.hero h1{font-size:clamp(27px,4vw,42px);font-weight:800;letter-spacing:-.025em;line-height:1.25;margin:0 0 9px}
+.hero .sub{font-size:15px;line-height:1.7}
+.privacy{display:inline-flex;gap:6px;align-items:center;color:var(--accent);background:var(--accent-soft);border:1px solid var(--line);padding:8px 13px;border-radius:999px;font-size:12px;white-space:nowrap}
+.workspace{display:grid;grid-template-columns:minmax(280px, .78fr) minmax(0,1.42fr);gap:18px;align-items:start}
+.card{border-radius:var(--radius);padding:20px;margin:0;box-shadow:var(--shadow)}
+.panel-title{margin:0 0 4px;font-size:17px;font-weight:800;line-height:1.5}
+.panel-caption{font-size:13px;color:var(--muted);margin:0 0 16px}
+.record-area{background:var(--accent-soft);border-radius:14px;padding:17px 12px;text-align:center;margin-bottom:12px;border:1px solid var(--line)}
+.wave{display:flex;align-items:center;justify-content:center;gap:4px;height:33px;margin:0 auto 12px;direction:ltr}
+.wave i{display:block;width:4px;border-radius:7px;background:var(--accent);height:var(--h);opacity:.65}
+body.recording .wave i{animation:wave .9s ease-in-out infinite alternate;animation-delay:var(--d)}
+@keyframes wave{to{transform:scaleY(.35);opacity:1}}
+#mic{width:100%;display:flex;justify-content:center;align-items:center;gap:8px;font-weight:800;font-size:15px}
+#record-clock{font-size:13px;color:var(--muted);margin:6px 0 0;direction:ltr;font-variant-numeric:tabular-nums}
+#filebtn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;border:1px dashed var(--accent);border-radius:12px;background:var(--surface);color:var(--accent);font-weight:bold;margin-bottom:16px;cursor:pointer}
+#filebtn.disabled{opacity:.5;cursor:default}
+.controls{display:grid;grid-template-columns:1fr;gap:10px}
+.controls select{width:100%;min-width:0}
+#status{background:var(--bg);border-radius:10px;padding:9px 11px;margin:12px 0 0;overflow-wrap:anywhere}
+#lid{overflow-wrap:anywhere}
+#dl{margin:12px 0 0;font-size:12px;overflow-wrap:anywhere}
+#dl progress{display:block;width:100%;margin:6px 0}
+.pill{padding:6px 10px;max-width:100%;margin:10px 0 0;line-height:1.4;font-size:12px}
+#cache-state{display:block;font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
+.output-card{display:flex;min-height:500px;flex-direction:column}
+.output-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#word-count{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 9px}
+#out{margin:14px 0 0;min-height:310px;max-height:62vh;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:20px;flex:1;line-height:1.95;font-size:var(--outfs)}
+#out:has(.empty){display:grid;place-items:center}
+.empty{font-size:14px;text-align:center;color:var(--muted);white-space:normal;max-width:300px}
+.empty-mark{display:block;width:50px;height:50px;margin:0 auto 12px;border:1px solid var(--line);border-radius:15px;background:var(--surface);color:var(--accent);font-size:24px;line-height:48px}
+.actions{border-top:1px solid var(--line);margin-top:15px;padding-top:14px;gap:8px}
+.actions button{font-size:13px;min-height:39px}
+#copytxt{color:var(--accent);font-weight:bold;border-color:var(--accent)}
+#clear{margin-inline-start:auto;color:var(--muted)}
+.footer{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:20px}
+.footer a{text-decoration:none}
+#settings{width:min(420px,94vw);padding:22px;box-shadow:0 0 32px #0003}
+#settings h2{font-size:23px}#settings fieldset{border-radius:12px}#settings .row small{color:var(--muted)}
+#closeSettings{width:100%;font-weight:bold}
+@media(max-width:760px){main{padding:17px 15px 25px}.hero{display:block;padding:25px 0 18px}.hero h1{font-size:30px}.privacy{margin:12px 0 0;white-space:normal}.workspace{grid-template-columns:1fr;gap:13px}.card{padding:17px}.output-card{min-height:0}#out{min-height:235px;max-height:52vh;padding:15px}.controls{grid-template-columns:1fr 1fr}.top-tools button{font-size:13px}.record-area{padding:12px}.footer{font-size:11px}}
+@media(max-width:360px){.controls{grid-template-columns:1fr}main{padding-inline:10px}.brand strong{font-size:14px}.top-tools button{padding:7px}.actions button{flex:1 1 42%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main>
   <header class="top">
-    <div>
-      <h1>تفريغ صوتي عربي</h1>
-      <div class="sub">التعرف على الكلام يعمل بالكامل داخل متصفحك (TinyASR / WebAssembly) — صوتك لا يغادر جهازك أبداً.
-        <a href="https://github.com/dkaraush/tinyasr" target="_blank" rel="noopener">tinyasr</a></div>
-      <div class="pill loading" id="modelpill"><span class="dot"></span><span id="modelstate">جارٍ تجهيز المحرك…</span></div>
-    </div>
-    <button id="openSettings" title="الإعدادات">⚙️ الإعدادات</button>
+    <div class="brand"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 3v18M16 7v10M20 10v4"/></svg></span><div><strong>TinyASR</strong><small>مساحة التفريغ الصوتي</small></div></div>
+    <div class="top-tools"><button id="openSettings" class="icon-button" aria-controls="settings" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/></svg> الإعدادات</button></div>
   </header>
-
-  <div class="card">
-    <div class="bar">
-      <button id="mic" class="primary" disabled>● تسجيل</button>
-      <span><label class="lbl" for="model">النموذج</label><select id="model" disabled></select></span>
-      <span id="langwrap"><label class="lbl" for="lang">اللغة</label><select id="lang" disabled></select></span>
-      <label class="file" id="filebtn">📁 تفريغ ملف…<input type="file" id="file" accept="audio/*,video/*" disabled></label>
-    </div>
-    <div id="dl" hidden></div>
-    <div id="status">جارٍ التحميل…</div>
-    <div id="lid" hidden></div>
-    <video id="player" controls></video>
+  <section class="hero"><div><h1>حوّل صوتك إلى نص.</h1><div class="sub">سجّل مباشرة أو فرّغ ملفًا صوتيًا بالعربية ولهجاتها، بكل خصوصية.</div></div><span class="privacy"><svg class="small-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> يعمل على جهازك دون رفع الصوت</span></section>
+  <div class="workspace">
+    <section class="card input-panel" aria-label="مصدر الصوت">
+      <h2 class="panel-title">ابدأ التفريغ</h2><p class="panel-caption">اختر طريقة إدخال الصوت واللغة.</p>
+      <div class="record-area"><div class="wave" aria-hidden="true"><i style="--h:12px;--d:-.3s"></i><i style="--h:23px;--d:-.5s"></i><i style="--h:33px;--d:-.1s"></i><i style="--h:18px;--d:-.7s"></i><i style="--h:27px;--d:-.4s"></i><i style="--h:12px;--d:-.2s"></i></div><button id="mic" class="primary" disabled>● تسجيل الصوت</button><div id="record-clock" hidden>00:00</div></div>
+      <label class="file" id="filebtn" tabindex="0"><svg class="small-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg> تفريغ ملف صوتي أو فيديو<input type="file" id="file" accept="audio/*,video/*" disabled></label>
+      <div class="controls"><span><label class="lbl" for="model">لغة النموذج</label><select id="model" disabled></select></span><span id="langwrap"><label class="lbl" for="lang">اللهجة / اللغة</label><select id="lang" disabled></select></span></div>
+      <div class="pill loading" id="modelpill" role="status"><span class="dot"></span><span id="modelstate">جارٍ تجهيز المحرك…</span></div>
+      <span id="cache-state">الموديل العربي مضمّن مع الموقع.</span>
+      <div id="dl" hidden aria-live="polite"></div><div id="status" role="status">جارٍ التحميل…</div><div id="lid" hidden></div>
+      <video id="player" controls playsinline></video>
+    </section>
+    <section class="card output-card" aria-label="النص المفرغ">
+      <div class="output-head"><div><h2 class="panel-title">النص المفرّغ</h2><p class="panel-caption" style="margin:0">يظهر الكلام هنا أثناء التفريغ. اضغط على كلمة للاستماع إليها.</p></div><span id="word-count">0 كلمة</span></div>
+      <div id="out" aria-label="النص الناتج"><span class="empty"><span class="empty-mark">≋</span>لا يوجد نص بعد.<br>سجّل صوتًا أو اختر ملفًا للبدء.</span></div>
+      <div class="actions"><button id="copytxt" disabled>نسخ النص</button><button id="downtxt" disabled>تنزيل النص .txt</button><button id="save" hidden>حفظ التسجيل .wav</button><button id="clear" disabled>مسح</button></div>
+    </section>
   </div>
-
-  <div id="out"><span class="empty">سيظهر النص المفرّغ هنا. اضغط «تسجيل» وتحدث، أو اسحب ملفاً صوتياً وأفلته في أي مكان بالصفحة.</span></div>
-
-  <div class="actions">
-    <button id="copytxt" disabled>📋 نسخ النص</button>
-    <button id="downtxt" disabled>⬇️ تنزيل ‎.txt‎</button>
-    <button id="save" hidden>💾 حفظ التسجيل ‎.wav‎</button>
-    <button id="clear" disabled>🗑️ مسح</button>
-  </div>
+  <footer class="footer"><span>معالجة محلية باستخدام WebAssembly · يدعم العربية ولهجاتها</span><a href="https://github.com/dkaraush/tinyasr" target="_blank" rel="noopener">المشروع الأصلي TinyASR ↗</a></footer>
 </main>
 
 <div id="scrim" hidden></div>
-<aside id="settings" hidden aria-label="الإعدادات">
+<aside id="settings" hidden role="dialog" aria-modal="true" aria-label="الإعدادات">
   <h2>الإعدادات</h2>
   <p class="hint">تُحفظ الإعدادات في متصفحك وتُطبَّق تلقائياً. بعضها يحتاج إعادة تحميل الصفحة.</p>
 
   <fieldset><legend>النموذج والدقة</legend>
-    <div class="row"><label>عرض الحزمة (Beam) — الدقة مقابل السرعة
+    <div class="row"><label>دقة التفريغ
       <select id="set-beam">
-        <option value="1">سريع (Greedy)</option>
+        <option value="1">سريع</option>
         <option value="2">متوازن (2)</option>
         <option value="4">دقيق (4)</option>
       </select></label>
@@ -135,7 +196,7 @@ progress { width: 170px; height: 8px; vertical-align: middle; accent-color: var(
     <div class="row"><label>التحميل المسبق للنموذج العربي
       <span class="switch"><input type="checkbox" id="set-preload" checked><i></i></span></label>
       <small>يحمّل <span dir="ltr">ar.tzf</span> (~31MB) في الخلفية فور فتح الصفحة.</small></div>
-    <div class="row"><label>عدد الأنوية (Threads)
+    <div class="row"><label>عدد أنوية المعالجة
       <select id="set-threads">
         <option value="0">تلقائي</option><option value="1">1 — أبطأ، أخف</option><option value="2">2</option><option value="4">حتى 4</option>
       </select></label>
@@ -143,7 +204,7 @@ progress { width: 170px; height: 8px; vertical-align: middle; accent-color: var(
   </fieldset>
 
   <fieldset><legend>الصوت والميكروفون</legend>
-    <div class="row"><label>كسب الميكروفون (Gain)
+    <div class="row"><label>مستوى الميكروفون
       <span><input type="range" id="set-gain" min="0.3" max="2.5" step="0.1"><span class="val" id="set-gain-val"></span></span></label>
       <small>ارفعها إن كان صوتك منخفضاً، واخفضها إن كان يتشوّه.</small></div>
     <div class="row"><label>صوت خام بدون معالجة المتصفح
@@ -152,7 +213,7 @@ progress { width: 170px; height: 8px; vertical-align: middle; accent-color: var(
   </fieldset>
 
   <fieldset><legend>كشف اللغة التلقائي</legend>
-    <div class="row"><label>ثقة كشف اللغة (tinylid)
+    <div class="row"><label>حساسية كشف اللغة
       <select id="set-lidconf">
         <option value="low">منخفضة — تبديل أسرع</option>
         <option value="med">متوسطة (افتراضي)</option>
@@ -171,7 +232,7 @@ progress { width: 170px; height: 8px; vertical-align: middle; accent-color: var(
       <small>يعرض وقت بداية كل كلمة بجانبها (النقر على الكلمة يشغّل الصوت من عندها أصلاً).</small></div>
   </fieldset>
 
-  <button id="closeSettings">✕ إغلاق</button>
+  <button id="closeSettings">تم</button>
 </aside>
 
 <script id="threads-src" type="text/plain">
@@ -333,7 +394,7 @@ onmessage = async ev => {
       x.tinyasr_file_free(f);
       postMessage({ type: "filedone", rtf: (performance.now() - t) / 1000 / totalSec, lang });
     }
-  } catch (err) { postMessage({ type: "error", text: String(err && err.stack || err) }); }
+  } catch (err) { postMessage({ type: "error", operation:m.type, file:m.file, text: String(err && err.message || err) }); }
 };
 </script>
 
@@ -410,6 +471,34 @@ const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", 
 // Arabic and the required support models ship with this app, so Arabic works without a runtime model download.
 // Other optional language models fall back to the official TinyASR CDN when selected.
 const BASE = "./models/";
+// Arabic and its support files are versioned assets, cached by content release.
+// Bump the cache name if the bundled model or WASM binaries change.
+const ASSET_CACHE = "tinyasr-assets-v1-261ea83";
+const BUNDLED = new Set(["ar.tzf", "silero_vad.onnx", "tinylid.bin", "tinypar.tpar"]);
+const cacheWrites = new Set();
+let cachedArabic = false;
+async function assetCache() { try { return "caches" in window ? await caches.open(ASSET_CACHE) : null; } catch { return null; } }
+async function cachedAsset(path) {
+  const cache = await assetCache();
+  const key = new URL(path, location.href).href;
+  const hit = cache && await cache.match(key).catch(() => null);
+  if (hit) return hit;
+  const res = await fetch(path);
+  if (cache && res.ok && res.status === 200) {
+    const writing = cache.put(key, res.clone()).catch(() => {}).finally(() => cacheWrites.delete(writing));
+    cacheWrites.add(writing);
+  }
+  return res;
+}
+async function updateCacheState() {
+  await Promise.allSettled([...cacheWrites]);
+  const cache = await assetCache();
+  cachedArabic = !!(cache && await cache.match(new URL(BASE + "ar.tzf.gz", location.href).href).catch(() => null));
+  $("cache-state").textContent = cachedArabic
+    ? "النموذج العربي محفوظ على هذا المتصفح. لا يُعاد تنزيله إلا إذا مُسحت بيانات الموقع."
+    : "التنزيل الأول فقط (حوالي 36 MB مع ملفات الدعم).";
+}
+updateCacheState();
 const REMOTE_MODELS = "https://dkaraush.github.io/tinyasr/models/";
 // langs: what the page offers; English only in en-ru-uk (the other models still write English words said inside their speech)
 const MODELS = [
@@ -495,12 +584,13 @@ async function fetchModelFile(name) {
   return plain;
 }
 async function fetchBundledOrRemote(name) {
-  try { return await fetchModelFile(name); }
-  catch (localErr) {
-    const remote = name.startsWith(BASE) ? REMOTE_MODELS + name.slice(BASE.length) : name;
-    if (remote === name) throw localErr;
-    return fetchModelFile(remote);
+  const file = name.startsWith(BASE) ? name.slice(BASE.length) : name;
+  if (BUNDLED.has(file)) {
+    const r = await cachedAsset(BASE + file + ".gz");
+    if (!r.ok) throw new Error("ملف النموذج المضمّن غير متاح: " + file);
+    return r;
   }
+  return fetchModelFile(REMOTE_MODELS + file);
 }
 // gzip data unpacked; anything else as it is (a plain file, or one the server already unpacked: Content-Encoding)
 async function gunzip(buf) {
@@ -567,13 +657,15 @@ const base = t => t.split("-")[0].toLowerCase();
 function variantName(tag) {
   const p = tag.split("-").slice(1);
   if (!p.length) return null;
-  const ui = navigator.language || "en";
+  const ui = "ar";
   const dn = type => { try { return new Intl.DisplayNames([ui], { type, fallback: "none" }); } catch { return null; } };
   const known = p.map(s => { try { return /^[A-Za-z]{4}$/.test(s) ? dn("script")?.of(s) : /^([A-Za-z]{2}|\d{3})$/.test(s) ? dn("region")?.of(s) : undefined; } catch { return undefined; } });
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
   return (known.every(Boolean) ? known.map(s => s.charAt(0).toUpperCase() + s.slice(1)) : p.map(cap)).join(", ");
 }
+const AR_DIALECTS = {ar:"العربية الفصحى", "ar-EG":"المصرية", "ar-Levantine":"الشامية", "ar-Gulf":"الخليجية", "ar-IQ":"العراقية", "ar-MA":"المغربية", "ar-DZ":"الجزائرية", "ar-TN":"التونسية", "ar-LY":"الليبية", "ar-SD":"السودانية", "ar-YE":"اليمنية", "ar-MR":"الموريتانية"};
 const langName = l => {
+  if (AR_DIALECTS[l]) return AR_DIALECTS[l];
   const b = base(l), v = variantName(l);
   const name = NAMES[b] || (() => { try { return new Intl.DisplayNames(["en"], { type: "language" }).of(b); } catch { return b; } })();
   return v ? `${name} (${v})` : name;
@@ -601,8 +693,7 @@ function savedLang() {
 }
 function lastLang() {
   const l = savedLang();
-  const ui = (navigator.language || "en").slice(0, 2);
-  return l || (ui in MODEL_OF ? ui : "ar");  // Arabic-first default (was "en" upstream)
+  return l || "ar";
 }
 function saveLang(l) { try { localStorage.setItem("tinyasr.lang", l); } catch {} }
 
@@ -611,23 +702,23 @@ let paras = [[]], frozen = [], openW = [], tail = [];  // frozen words, per reco
 const loaded = {}, loading = {};
 
 function fillLangs() {
-  $("lang").hidden = auto();
+  $("langwrap").hidden = auto();
   if (auto()) return;
   const M = MODELS[+$("model").value], keep = $("lang").value;
   $("lang").innerHTML = M.langs.map(l => `<option value="${l}">${esc(langName(l))}</option>`).join("");
-  const ui = (navigator.language || "en").slice(0, 2);
+  const ui = M.file === "ar.tzf" ? "ar" : base(M.langs[0]);
   const v = variantOf(M, ui);
   $("lang").value = M.langs.includes(keep) ? keep : M.langs.includes(v) ? v : M.langs[0];
 }
 // a variant picked by hand ("uz-Cyrl") is the one auto-detect uses for its language too
 $("lang").addEventListener("change", () => {
   const t = $("lang").value;
-  if (t.includes("-")) try { localStorage.setItem("tinyasr.variant." + base(t), t); } catch {}
+  try { localStorage.setItem("tinyasr.variant." + base(t), t); } catch {}
 });
 
 const threads = self.crossOriginIsolated && typeof SharedArrayBuffer === "function"
   ? Math.min(SETTINGS.threadsCap > 0 ? SETTINGS.threadsCap : 4, navigator.hardwareConcurrency || 1) : 1;
-const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.arrayBuffer(); });
+const get = f => cachedAsset(f).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.arrayBuffer(); });
 function engineWorker(id) {
   const src = URL.createObjectURL(new Blob([$("threads-src").textContent, $(id).textContent], { type: "text/javascript" }));
   const w = new Worker(src);
@@ -638,9 +729,11 @@ function engineWorker(id) {
   return w;
 }
 async function boot() {
-  $("model").insertAdjacentHTML("beforeend", `<option value="auto">كشف تلقائي للغة</option>`);
-  for (const [i, M] of MODELS.entries()) $("model").insertAdjacentHTML("beforeend", `<option value="${i}">${esc(M.name)}</option>`);
-  $("model").value = "auto";
+  const ar = MODEL_OF.ar;
+  $("model").insertAdjacentHTML("beforeend", `<option value="${ar}">العربية (الفصحى و11 لهجة)</option><option value="auto">كشف تلقائي للغة</option>`);
+  for (const [i, M] of MODELS.entries()) if (i !== ar) $("model").insertAdjacentHTML("beforeend", `<option value="${i}">${esc(M.langs.map(l => { try { return new Intl.DisplayNames(["ar"],{type:"language"}).of(base(l)); } catch { return langName(l); } }).filter((v,i,a)=>a.indexOf(v)===i).join("، "))}</option>`);
+  let preferred = null; try { preferred = localStorage.getItem("tinyasr.model"); } catch {}
+  $("model").value = [...$("model").options].some(o=>o.value===preferred) ? preferred : String(ar);
   fillLangs();
   lidBoot().catch(err => console.warn("tinylid:", err));
   const [wasm, vad, para, mt] = await Promise.all([
@@ -660,10 +753,10 @@ function getModel(i) {
   const M = MODELS[i];
   if (loaded[M.file]) return Promise.resolve();
   if (loading[M.file]) return loading[M.file].p;
-  let done; const p = new Promise(r => done = r); loading[M.file] = { p, done };
+  let done, fail; const p = new Promise((r,j) => { done=r; fail=j; }); loading[M.file] = { p, done, fail };
   (async () => {
     const dl = $("dl"); dl.hidden = false;
-    const show = (a, b) => dl.innerHTML = `جارٍ تنزيل نموذج ${esc(M.name)}… <progress value="${a}" max="${b || 1}"></progress> ${(a / 1e6).toFixed(1)} / ${(b / 1e6).toFixed(1)} MB`;
+    const show = (a,b) => dl.innerHTML = `${M.file === "ar.tzf" && cachedArabic ? "جارٍ قراءة النموذج المحفوظ" : "جارٍ تنزيل النموذج"}… <progress value="${a}" max="${b||1}"></progress> ${(a/1e6).toFixed(1)} / ${(b/1e6).toFixed(1)} MB`;
     try {
       const r = await fetchBundledOrRemote(BASE + M.file);
       const total = +r.headers.get("content-length") || M.mb * 1e6, rd = r.body.getReader(), parts = [];
@@ -671,10 +764,11 @@ function getModel(i) {
       for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; show(got, total); }
       dl.innerHTML = `جارٍ تحميل النموذج في المحرك…`;
       const buf = await gunzip(await new Blob(parts).arrayBuffer());
+      if (M.file === "ar.tzf") await updateCacheState();
       worker.postMessage({ type: "model", file: M.file, buf }, [buf]);
     } catch (err) {
       dl.innerHTML = `تعذّر تنزيل ${esc(BASE + M.file)}: ${esc(err.message)}`;
-      delete loading[M.file]; done();  // settle: a failed background preload must not hang later getModel calls
+      delete loading[M.file]; fail(err);
       setModelPill("تعذّر تحميل النموذج — أعد المحاولة بالتسجيل", "idle");
     }
   })();
@@ -698,7 +792,8 @@ const frozenEl = document.createElement("span"), openEl = document.createElement
 tailEl.className = "tail";
 function show() {
   const out = $("out");
-  if (!frozen.length && !openW.length && !tail.length) { out.innerHTML = '<span class="empty">سيظهر النص المفرّغ هنا. اضغط «تسجيل» وتحدث، أو اسحب ملفاً صوتياً وأفلته في أي مكان بالصفحة.</span>'; return; }
+  const count=[...frozen,...openW,...tail].filter(w=>w.text?.trim()).length; $("word-count").textContent=count+" كلمة"; $("copytxt").disabled=$("downtxt").disabled=!count; $("clear").disabled=working||!count;
+  if (!frozen.length && !openW.length && !tail.length) { out.innerHTML = '<span class="empty"><span class="empty-mark">≋</span>لا يوجد نص بعد.<br>سجّل صوتًا أو اختر ملفًا للبدء.</span>'; return; }
   if (!out.contains(frozenEl)) { out.innerHTML = ""; out.append(frozenEl, openEl, tailEl); }
   openEl.innerHTML = (frozen.length && openW.length && !openW[0].join ? " " : "") + spans(openW);
   tailEl.innerHTML = tail.length ? ((frozen.length || openW.length) && !tail[0].join ? " " : "") + spans(tail) : "";
@@ -712,7 +807,8 @@ let paraSrc = [null];  // each paragraph's audio (a recording's WAV, a file): cl
 function newPara() { if (paras[paras.length - 1].length) { paras.push([]); paraSrc.push(null); } }
 function clearText() {
   if (recording?.rec) recording.rec.cleared = true;
-  paraSrc.forEach(u => u && u.startsWith("blob:") && u !== $("player").src && URL.revokeObjectURL(u));
+  const player=$("player"); player.pause(); player.removeAttribute("src"); player.load(); player.style.display="none"; $("save").hidden=true;
+  paraSrc.forEach(u => u && u.startsWith("blob:") && URL.revokeObjectURL(u));
   paras = [[]]; paraSrc = [null]; openW = []; tail = []; renderFrozen(); show();
 }
 
@@ -721,19 +817,22 @@ function setModelPill(text, cls) { const p = $("modelpill"); if (!p) return; p.c
 function onWorker(ev) {
   const m = ev.data;
   if (m.type === "ready") {
-    ready = true; ["mic", "model", "lang", "clear", "file"].forEach(id => $(id).disabled = false);
+    ready = true; busy(false);
     status(`جاهز${m.threads > 1 ? ` (${m.threads} أنوية)` : ""}.`);
     // settings: preload the Arabic model in the background so the first recording is instant (mic/file calls join the same download)
     if (SETTINGS.preload) {
-      const i = MODEL_OF[lastLang()];
+      const i = MODEL_OF.ar;
       setModelPill("جارٍ تحميل النموذج العربي في الخلفية…", "loading");
-      getModel(i).then(() => { if (loaded[MODELS[i].file]) setModelPill(`النموذج جاهز: ${MODELS[i].name}`, "ready"); });
+      getModel(i).then(() => { if (loaded[MODELS[i].file]) setModelPill("النموذج العربي جاهز", "ready"); }).catch(()=>{});
     } else setModelPill("المحرك جاهز — سيُحمَّل النموذج عند أول استخدام", "ready");
   } else if (m.type === "loaded") {
-    loaded[m.file] = true; $("dl").hidden = true; loading[m.file] && loading[m.file].done();
-    setModelPill(`النموذج جاهز: ${MODELS.find(M => M.file === m.file)?.name || m.file}`, "ready");
+    loaded[m.file] = true; $("dl").hidden = true; loading[m.file]?.done(); delete loading[m.file];
+    setModelPill(m.file === "ar.tzf" ? "النموذج العربي جاهز" : "النموذج جاهز", "ready");
   } else if (m.type === "error") {
-    status("Error: " + esc(m.text));
+    if (m.operation === "model" && loading[m.file]) { loading[m.file].fail(new Error(m.text)); delete loading[m.file]; $("dl").hidden=true; setModelPill("تعذّر تحميل النموذج — حاول مجددًا", "idle"); }
+    else if(m.operation==="init") {ready=false; busy(true);setModelPill("تعذّر تجهيز المحرك — أعد تحميل الصفحة","idle");}
+    else { if(recording) stopMic(); busy(false); }
+    status("تعذّر إكمال العملية: " + esc(m.text));
   } else if (m.type === "events") {
     if (m.reset) { paras[paras.length - 1].length = 0; openW = []; tail = []; renderFrozen(); }  // in place: rec.para stays this array
     for (const e of m.ev) {
@@ -745,13 +844,14 @@ function onWorker(ev) {
     }
     show();
   } else if (m.type === "progress") {
-    status(`Transcribing… <progress value="${m.done}" max="1"></progress> ${(100 * m.done).toFixed(0)}%`);
+    status(`جارٍ التفريغ… <progress value="${m.done}" max="1"></progress> ${(100 * m.done).toFixed(0)}%`);
   } else if (m.type === "filedone") {
-    status(`Done (${esc(langName(m.lang))}): ${(1 / m.rtf).toFixed(1)}× faster than real time on this device. Click a word to play from it.`);
+    status(`اكتمل التفريغ (${esc(langName(m.lang))}) — بسرعة ${(1/m.rtf).toFixed(1)}× من الزمن الحقيقي.`);
     busy(false);
   }
 }
-function busy(b) { ["mic", "model", "lang", "file"].forEach(id => $(id).disabled = b); }
+let working = false;
+function busy(b) { working=b; ["mic","model","lang","file"].forEach(id=>$(id).disabled=b); $("filebtn").classList.toggle("disabled",b); $("clear").disabled=b || !transcriptText(); }
 // the language to recognize in: always one (picked by hand, or the last one tinylid was sure of)
 const theLang = () => auto() ? lastLang() : $("lang").value;
 
@@ -823,12 +923,11 @@ const likeliest = r => r.top.find(t => t.lang in MODEL_OF && t.p >= 0.1) || null
 // tinylid's last answer: its top 5 languages, the speech it heard, and whether that counted
 function showLid(r, sec, minP) {
   const el = $("lid"); el.hidden = false;
-  el.textContent = `tinylid, ${sec.toFixed(1)} s of speech: ` + r.top.map(t => `${t.lang} ${Math.round(100 * t.p)}%`).join(" · ")
-    + (r.p >= minP && r.lang !== "other" ? "" : `  (not sure: needs ${Math.round(100 * minP)}%)`);
+  el.textContent = `كشف اللغة بعد ${sec.toFixed(1)} ثانية: ` + r.top.map(t => `${langName(t.lang)} ${Math.round(100*t.p)}%`).join(" · ") + (r.p>=minP && r.lang!=="other"?"":" (لم تتأكد اللغة بعد)");
 }
 
 
-$("model").onchange = fillLangs;
+$("model").onchange = () => { fillLangs(); try { localStorage.setItem("tinyasr.model",$("model").value); } catch {} $("lid").hidden=true; };
 $("mic").onclick = async () => {
   if (recording) { stopMic(); return; }
   fileMode = false; $("player").style.display = "none"; $("save").hidden = true;
@@ -836,7 +935,7 @@ $("mic").onclick = async () => {
   const mi = auto() ? MODEL_OF[startLang] : +$("model").value;
   busy(true);
   try {
-    if (!loaded[MODELS[mi].file]) status("Downloading the model…");
+    if (!loaded[MODELS[mi].file]) status("جارٍ تجهيز النموذج…");
     await getModel(mi);
     recAudio = [];
     newPara();  // a new recording, a new paragraph
@@ -852,10 +951,10 @@ $("mic").onclick = async () => {
           raw = false; heard = 0;
           closeMic(recording);
           openMic(false, onChunk).then(m => { if (recording?.rec === rec) Object.assign(recording, m); else closeMic(m); })
-            .catch(err => status("Microphone: " + esc(err.message)));
+            .catch(err => status("تعذّر تشغيل الميكروفون: " + esc(err.message)));
         } else if (heard < 2 * 16000 + x.length) {
           const t = recording.stream.getAudioTracks()[0], st = t?.getSettings?.() || {};
-          status(`No sound from the microphone "${esc(t?.label || "default")}" (${st.sampleRate || recording.ctx.sampleRate} Hz, peak ${peak ? (20 * Math.log10(peak)).toFixed(0) + " dBFS" : "exactly 0"}): it may be muted, or not the input you speak into.`);
+          status(`لا يصل صوت من الميكروفون «${esc(t?.label || "الافتراضي")}». تحقّق من كتم الصوت أو جهاز الإدخال.`);
         }
       }
       if (SETTINGS.gain !== 1) for (let k = 0; k < x.length; k++) x[k] = Math.max(-1, Math.min(1, x[k] * SETTINGS.gain));  // settings: mic gain (after the silence check, which uses the raw peak)
@@ -865,9 +964,10 @@ $("mic").onclick = async () => {
     const { stream, ctx } = await openMic(SETTINGS.raw, onChunk);
     worker.postMessage({ type: "start", file: MODELS[mi].file, lang: code(MODELS[mi].file, startLang || theLang()) });
     recording = { stream, ctx, rec };
-    $("mic").disabled = false; $("mic").textContent = "■ إيقاف"; $("mic").classList.add("on");
+    $("mic").disabled = false; $("mic").textContent = "■ إيقاف التسجيل"; $("mic").classList.add("on");
+    document.body.classList.add("recording"); $("record-clock").hidden=false; $("record-clock").textContent="00:00"; recording.startedAt=Date.now(); recording.timer=setInterval(()=>{if(!recording)return;const sec=Math.floor((Date.now()-recording.startedAt)/1000);$("record-clock").textContent=String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");},250);
     status(auto() ? `جارٍ الاستماع… (${esc(langName(startLang))}، جارٍ كشف اللغة)` : "جارٍ الاستماع… تحدث الآن");
-  } catch (err) { busy(false); status("Microphone: " + esc(err.message)); }
+  } catch (err) { busy(false); status("تعذّر تشغيل الميكروفون: " + esc(err.message)); }
 };
 // one detection at a time, at 1, 2 and 5 s of speech (pauses do not count); a sure answer that is not the current language switches
 // (the model downloads if needed; the recording so far is replayed into it)
@@ -883,12 +983,12 @@ function autoStep(rec) {
     if (!r) return;
     if (!r.sure) return;  // not sure: keep going (the next check hears more; at Stop the likeliest may be taken)
     if (!(r.lang in MODEL_OF)) {
-      if (recording?.rec === rec) status(`Listening… this sounds like ${esc(langName(r.lang))} (${Math.round(100 * r.p)}%), which no model recognizes yet; staying with ${esc(langName(rec.lang))}`);
+      if (recording?.rec === rec) status(`جارٍ الاستماع… اللغة المكتشفة غير مدعومة، سنستمر مع ${esc(langName(rec.lang))}.`);
       return;
     }
     if (r.lang === rec.lang) {
       rec.confirmed = true; saveLang(r.lang);
-      if (recording?.rec === rec) status(`Listening… ${esc(langName(r.lang))} (detected, ${Math.round(100 * r.p)}%)`);
+      if (recording?.rec === rec) status(`جارٍ الاستماع… ${esc(langName(r.lang))} (${Math.round(100*r.p)}%).`);
       return;
     }
     if (rec.confirmed && r.p < 0.8) return;  // a confirmed language moves only on a clearly surer answer (no ru/uk flip-flop)
@@ -918,14 +1018,14 @@ async function finalCheck(rec) {
 }
 async function switchTo(rec, r, sure = true) {
   const mi = MODEL_OF[r.lang];
-  if (recording?.rec === rec) status(`Listening… switching to ${esc(langName(r.lang))} (${Math.round(100 * r.p)}%)${loaded[MODELS[mi].file] ? "" : ", downloading its model"}`);
-  await getModel(mi);
+  if (recording?.rec === rec) status(`جارٍ الانتقال إلى ${esc(langName(r.lang))} (${Math.round(100*r.p)}%)${loaded[MODELS[mi].file]?"":"، جارٍ تجهيز النموذج"}`);
+  try { await getModel(mi); } catch { status("تعذّر تحميل نموذج اللغة الجديدة؛ سيتم الإبقاء على اللغة الحالية."); return; }
   if ((recording && recording.rec !== rec) || fileMode || rec.cleared || (rec.done && paras[paras.length - 1] !== rec.para)) return;  // something newer started meanwhile
   rec.lang = r.lang; rec.file = MODELS[mi].file;
   const live = recording?.rec === rec;
   worker.postMessage({ type: "replay", file: rec.file, lang: code(rec.file, r.lang), chunks: recAudio.map(c => c.slice()), finish: !live });
-  const what = `${esc(langName(r.lang))} (${sure ? "detected" : "likeliest, not sure"}, ${Math.round(100 * r.p)}%)`;
-  status(live ? `Listening… ${what}` : `Done: ${what}`);
+  const what = `${esc(langName(r.lang))} (${sure?"مكتشفة":"مرجّحة"}، ${Math.round(100*r.p)}%)`;
+  status(live ? `جارٍ الاستماع… ${what}` : `اكتمل التفريغ: ${what}`);
 }
 // The microphone at the device's own rate (a 16 kHz AudioContext on a 48 kHz input gives silence on some setups),
 // resampled to 16 kHz in the worklet (linear interpolation over a 3-tap average), 40 ms pieces to onChunk.
@@ -933,6 +1033,7 @@ async function switchTo(rec, r, sure = true) {
 async function openMic(raw, onChunk) {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: raw ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : true });
   const ctx = new AudioContext();
+  try {
   const proc = `class P extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.t=0;this.p=0;this.q=0;this.o=[]}
 process(i){const c=i[0][0];if(!c)return true;const r=this.r,n=c.length,x=new Float32Array(n);
 for(let j=0;j<n;j++){const a=j>0?c[j-1]:this.p,b=c[j],d=j+1<n?c[j+1]:c[j];x[j]=r>=2?(a+b+d)/3:b}
@@ -940,21 +1041,24 @@ let t=this.t;while(t<n-1){const k=Math.floor(t),f=t-k,a=k<0?this.q:x[k];this.o.p
 this.t=t-n;this.p=c[n-1];this.q=x[n-1];
 if(this.o.length>=640){const o=Float32Array.from(this.o);this.o=[];this.port.postMessage(o,[o.buffer])}return true}}
 registerProcessor("p",P)`;
-  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([proc], { type: "text/javascript" })));
+  const moduleUrl = URL.createObjectURL(new Blob([proc], {type:"text/javascript"}));
+  try { await ctx.audioWorklet.addModule(moduleUrl); } finally { URL.revokeObjectURL(moduleUrl); }
   const src = ctx.createMediaStreamSource(stream), node = new AudioWorkletNode(ctx, "p");
   node.port.onmessage = ev => onChunk(ev.data);
   src.connect(node);
   if (ctx.state === "suspended") await ctx.resume();
   return { stream, ctx };
+  } catch (e) { stream.getTracks().forEach(t=>t.stop()); await ctx.close().catch(()=>{}); throw e; }
 }
 function closeMic(m) { m.stream.getTracks().forEach(t => t.stop()); m.ctx.close(); }
 function stopMic() {
   const r = recording; recording = null;
+  clearInterval(r.timer); document.body.classList.remove("recording"); $("record-clock").hidden=true;
   if (r.rec) r.rec.done = true;
   closeMic(r);
   if (auto() && r.rec && !r.rec.cleared) finalCheck(r.rec);
   worker.postMessage({ type: "stop" });
-  $("mic").textContent = "● تسجيل"; $("mic").classList.remove("on"); busy(false);
+  $("mic").textContent = "● تسجيل الصوت"; $("mic").classList.remove("on"); busy(false);
   status("توقف التسجيل.");
   $("save").hidden = !recAudio.length;
   // the recording becomes playable: click a word to hear it from there, words light up as it plays
@@ -984,8 +1088,8 @@ $("save").onclick = () => {
 };
 
 async function transcribeFile(f) {
-  if (!ready) return;
-  if (recording) stopMic();
+  if (!ready || working || recording) { status("انتظر انتهاء العملية الحالية أولًا."); return; }
+  if (!f || !f.size) { status("اختر ملفًا صوتيًا صالحًا."); return; }
   fileMode = true; clearText(); $("save").hidden = true;
   const pl = $("player"); pl.src = URL.createObjectURL(f); pl.style.display = "block"; pl.dataset.p = "0";
   paraSrc[0] = pl.src;
@@ -994,8 +1098,8 @@ async function transcribeFile(f) {
   busy(true);
   try {
     const mi = +$("model").value;
-    status(`Decoding ${esc(f.name)}…`);
-    const tmp = new AudioContext(), dec = await tmp.decodeAudioData(await f.arrayBuffer()); tmp.close();
+    status(`جارٍ قراءة الملف: ${esc(f.name)}…`);
+    const tmp = new AudioContext(); let dec; try { dec=await tmp.decodeAudioData(await f.arrayBuffer()); } finally { await tmp.close().catch(()=>{}); }
     const off = new OfflineAudioContext(1, Math.ceil(dec.duration * 16000), 16000);
     const s = off.createBufferSource(); s.buffer = dec; s.connect(off.destination); s.start();
     const x = (await off.startRendering()).getChannelData(0).slice();
@@ -1013,21 +1117,22 @@ async function transcribeFile(f) {
         if (r?.sure) break;
       }
       let mi2;
-      if (r?.sure && r.lang in MODEL_OF) { L = r.lang; mi2 = MODEL_OF[L]; saveLang(L); status(`Detected ${esc(langName(L))} (${Math.round(100 * r.p)}%)…`); }
+      if (r?.sure && r.lang in MODEL_OF) { L = r.lang; mi2 = MODEL_OF[L]; saveLang(L); status(`تم تحديد اللغة: ${esc(langName(L))} (${Math.round(100*r.p)}%)…`); }
       else {
         // not sure: the likeliest, unless that is little more than a guess (LID_MOVE) and there is a remembered language
         const t = first && !first.sure ? likeliest(first) : null;
-        if (t && (t.p >= LID_MOVE || !savedLang())) { L = t.lang; mi2 = MODEL_OF[L]; status(`Language not clear; using the likeliest, ${esc(langName(L))} (${Math.round(100 * t.p)}%)…`); }
-        else { L = lastLang(); mi2 = MODEL_OF[L]; status(r?.sure ? `This sounds like ${esc(langName(r.lang))}, which no model recognizes yet; using ${esc(langName(L))}…` : `Language not clear; using ${esc(langName(L))}…`); }
+        if (t && (t.p >= LID_MOVE || !savedLang())) { L = t.lang; mi2 = MODEL_OF[L]; status(`اللغة المرجّحة: ${esc(langName(L))} (${Math.round(100*t.p)}%)…`); }
+        else { L = lastLang(); mi2 = MODEL_OF[L]; status(r?.sure ? `اللغة غير مدعومة؛ سيتم استخدام ${esc(langName(L))}…` : `لم يتضح نوع اللغة؛ سيتم استخدام ${esc(langName(L))}…`); }
       }
       file = MODELS[mi2].file;
       await getModel(mi2);
     } else await getModel(mi);
-    status("Transcribing…");
+    status("جارٍ التفريغ…");
     worker.postMessage({ type: "file", file, x, lang: code(file, L) }, [x.buffer]);
-  } catch (err) { busy(false); status("Could not decode the file: " + esc(err.message)); }
+  } catch (err) { busy(false); status("تعذّر تفريغ الملف: " + esc(err.message)); }
 }
-$("file").onchange = () => $("file").files[0] && transcribeFile($("file").files[0]);
+$("file").onchange = () => { const f=$("file").files[0]; $("file").value=""; if(f) transcribeFile(f); };
+$("filebtn").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!$("file").disabled){e.preventDefault();$("file").click();}});
 document.addEventListener("dragover", ev => ev.preventDefault());
 document.addEventListener("drop", ev => { ev.preventDefault(); ev.dataTransfer.files[0] && transcribeFile(ev.dataTransfer.files[0]); });
 $("clear").onclick = clearText;
@@ -1058,11 +1163,15 @@ function syncSettingsUI() {
   $("set-font").value = SETTINGS.font; $("set-font-val").textContent = SETTINGS.font + "px";
   $("set-ts").checked = SETTINGS.ts;
 }
-function openSettings(open) { $("settings").hidden = !open; $("scrim").hidden = !open; if (open) syncSettingsUI(); }
+function openSettings(open) { $("settings").hidden=!open; $("scrim").hidden=!open; $("openSettings").setAttribute("aria-expanded",String(open)); if(open){syncSettingsUI();$("set-beam").focus();}else $("openSettings").focus(); }
 $("openSettings").onclick = () => openSettings(true);
 $("closeSettings").onclick = () => openSettings(false);
 $("scrim").onclick = () => openSettings(false);
-document.addEventListener("keydown", e => { if (e.key === "Escape") openSettings(false); });
+document.addEventListener("keydown", e => {
+  if ($("settings").hidden) return;
+  if (e.key === "Escape") {e.preventDefault();openSettings(false);}
+  if(e.key==="Tab"){const focus=[...$("settings").querySelectorAll("button:not([disabled]),select:not([disabled]),input:not([disabled])")];const first=focus[0],last=focus.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
+});
 let reloadSuggested = false;
 function suggestReload() { if (!reloadSuggested) { reloadSuggested = true; status("حُفظ الإعداد — أعد تحميل الصفحة لتطبيقه بالكامل."); } }
 $("set-beam").onchange = e => { SETTINGS.beam = +e.target.value; saveSettings(); if (worker) worker.postMessage({ type: "setBeam", beam: SETTINGS.beam }); status("حُفظت الدقة — تُطبَّق من التسجيل أو الملف التالي."); };
@@ -1076,22 +1185,23 @@ $("set-theme").onchange = e => { SETTINGS.theme = e.target.value; applyTheme(); 
 $("set-font").oninput = e => { SETTINGS.font = +e.target.value; $("set-font-val").textContent = SETTINGS.font + "px"; applyTheme(); saveSettings(); };
 $("set-ts").onchange = e => { SETTINGS.ts = e.target.checked; saveSettings(); renderFrozen(); show(); };
 syncSettingsUI();
-$("copytxt").disabled = $("downtxt").disabled = false;
-const transcriptText = () => $("out").innerText.replace(/^\s+|\s+$/g, "");
+$("copytxt").disabled = $("downtxt").disabled = true;
+function transcriptText(){ const words = ws => ws.map((w,i)=>(i&&!w.join&&!w.text.startsWith("\n")?" ":"")+w.text).join("").trim(); return [...paras.slice(0,-1).map(words),words([...(paras.at(-1)||[]),...openW,...tail])].filter(Boolean).join("\n\n"); }
 $("copytxt").onclick = async () => { const t = transcriptText(); if (!t) { status("لا يوجد نص بعد."); return; } try { await navigator.clipboard.writeText(t); status("نُسخ النص إلى الحافظة."); } catch (err) { status("تعذّر النسخ: " + esc(err.message)); } };
 $("downtxt").onclick = () => { const t = transcriptText(); if (!t) { status("لا يوجد نص بعد."); return; } const a = document.createElement("a"), d = new Date(); a.href = URL.createObjectURL(new Blob([t], { type: "text/plain;charset=utf-8" })); a.download = `tinyasr-${d.toISOString().slice(0, 19).replace(/[T:]/g, "-")}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); status("تم تنزيل النص."); };
 
 // threads need the page cross-origin isolated (COOP / COEP headers), which a static host (GitHub Pages) can't send:
 // sw.js adds them to every response; the first visit reloads once it controls the page (once: if isolation still
 // fails, e.g. service workers off, the page runs on one thread)
-if (!self.crossOriginIsolated && window.isSecureContext && "serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
-    let tried = false;
-    try { tried = sessionStorage.getItem("tinyasr.coi") === "1"; sessionStorage.setItem("tinyasr.coi", "1"); } catch {}
-    if (!tried) location.reload();
-  }).catch(err => console.warn("sw.js:", err));
+async function initialize(){
+  if(window.isSecureContext && "serviceWorker" in navigator){
+    try { await navigator.serviceWorker.register("sw.js"); await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error("worker timeout")),4000))]);
+      if(!self.crossOriginIsolated && sessionStorage.getItem("tinyasr.coi")!=="1"){sessionStorage.setItem("tinyasr.coi","1");location.reload();return;}
+    }catch(err){console.warn("sw.js:",err);}
+  }
+  await boot();
 }
-boot().catch(err => status("Failed to start: " + esc(err.message)));
+initialize().catch(err=>status("تعذّر تجهيز المحرك: "+esc(err.message)));
 </script>
 </body>
 </html>
