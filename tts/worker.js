@@ -1,5 +1,5 @@
 // All inference takes place in this dedicated worker, on the user's device.
-importScripts('./runtime/ort/ort.wasm.min.js', './runtime/python/pyodide.js');
+importScripts('./runtime/ort/ort.wasm.min.js');
 ort.env.wasm.wasmPaths = new URL('./runtime/ort/', self.location.href).href;
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
 ort.env.wasm.proxy = false;
@@ -7,7 +7,8 @@ const tensor = (values,shape) => new ort.Tensor('int64', BigInt64Array.from(valu
 const mask = (data,shape) => new ort.Tensor('bool', data,shape);
 const one = v => new ort.Tensor('float32',Float32Array.of(v),[1]);
 const status = (text,progress=null)=>postMessage({type:'status',text,progress});
-let python, encoder, decoder, speech, loadedModel;
+let python, encoder, decoder, speech, loadedModel, loadedDiacritizer;
+let presets;
 const models = new Set(['full','micro','nano','pico','femto','atto']);
 const letters = ['<PAD>','<BOS>','<EOS>',' ','$','&',"'",'*','<','>','A','D','E','H','S','T','Y','Z','b','d','f','g','h','j','k','l','m','n','p','q','r','s','t','v','w','x','y','z','|','}','<MASK>'];
 const ar = ["ء","آ","أ","ؤ","إ","ئ","ا","ب","ة","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص","ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","ه","و","ى","ي"];
@@ -24,6 +25,7 @@ async function makeSession(path) {
 async function initPython(){
  if(python)return;
  status('جارٍ تجهيز قواعد النطق العربي…');
+ importScripts('./runtime/python/pyodide.js');
  python=await loadPyodide({indexURL:new URL('./runtime/python/',self.location.href).href});
  python.FS.mkdirTree('/home/pyodide/frontend');
  for(const f of ['__init__.py','arabic_frontend.py','text.py','numbers.py','arabic_marks.py','arabic_rules.py','pronunciation.py']){
@@ -51,14 +53,20 @@ function srcFor(text){
  let b=[...clean].map(x=>a2b[x]).filter(x=>x!==undefined);
  return {b, ids:[1,...b.map(x=>letters.indexOf(x)),2]};
 }
-async function tashkeel(text){
- if(cache.has(text))return cache.get(text);
+async function tashkeel(text,diacritizer){
+ const key=diacritizer+":"+text;
+ if(cache.has(key))return cache.get(key);
  const {b,ids}=srcFor(text);
  if(!b.length)return text;
- if(!encoder||!decoder){
-   status('جارٍ تحميل نموذج التشكيل المحلي (نحو 80–93 ميجابايت)…');
-   const sessions=await Promise.all([makeSession('./models/catt-encoder.onnx'),makeSession('./models/catt-decoder.onnx')]);
-   [encoder,decoder]=sessions;
+ if(!encoder||!decoder||loadedDiacritizer!==diacritizer){
+   if(encoder)await encoder.release();
+   if(decoder)await decoder.release();
+   encoder=decoder=null;
+   const compact=diacritizer==='compact';
+   status(compact?'جارٍ تحميل التشكيل الخفيف (27 ميجابايت)…':'جارٍ تحميل التشكيل الكامل (93 ميجابايت)…');
+   const paths=compact?['./models/compact/encoder.onnx','./models/compact/decoder.onnx']:['./models/catt-encoder.onnx','./models/catt-decoder.onnx'];
+   [encoder,decoder]=await Promise.all(paths.map(makeSession));
+   loadedDiacritizer=diacritizer;
  }
  const n=ids.length;
  const enc=(await encoder.run({src:tensor(ids,[1,n]),src_mask:mask(new Uint8Array(n*n).fill(1),[1,1,n,n])}))[encoder.outputNames[0]];
@@ -73,7 +81,7 @@ async function tashkeel(text){
    if(i%10===0)status('جارٍ تشكيل النص المحلي…',i/(n-1));
  }
  const result=b.map((letter,i)=>(b2a[letter]??letter)+(letter===' '?'':marks[target[i+1]]||'')).join('');
- cache.set(text,result);
+ cache.set(key,result);
  return result;
 }
 async function run(data){
@@ -81,16 +89,24 @@ async function run(data){
  const model=models.has(data.model)?data.model:'full';
  const voice=Math.min(7,Math.max(0,Number(data.voice)||0));
  const speed=Math.min(1.6,Math.max(.6,Number(data.speed)||1)),pitch=Math.min(4,Math.max(-4,Number(data.pitch)||0)),range=Math.min(2,Math.max(0,Number(data.intonation)));
- await initPython();
+ const diacritizer=data.diacritizer==='full'?'full':'compact';
  if(model!==loadedModel){
    status('جارٍ تحميل النموذج الصوتي…');
    if(speech)await speech.release();
    speech=await makeSession('./models/'+(model==='full'?'':model+'/')+'model.onnx');
    loadedModel=model;
  }
- const text=py('expand_numbers',data.text.trim().slice(0,3000));
- const chunks=text.match(/[^.!?؟…]+[.!?؟…]*/g)||[];
+ const input=data.text.trim().slice(0,3000);
+ if(!presets){const res=await fetch('./presets.json');if(!res.ok)throw Error('تعذر تحميل الأمثلة.');presets=new Map((await res.json()).map(x=>[x.text,x.packets]));}
  let audioParts=[], diacritized=[];
+ async function renderPacket(packet) {
+   status('جارٍ توليد الصوت…');
+   const n=packet.ids.length;
+   const result=await speech.run({tokens:tensor(packet.ids,[1,n]),stress:tensor(packet.stress,[1,n]),voice:tensor([voice],[1]),speed:one(speed),pitch_shift:one(pitch*.058),pitch_range:one(range)});
+   const audio=result.audio.data;
+   if(!audio.length||!audio.every(Number.isFinite))throw Error('لم ينتج النموذج صوتًا صالحًا.');
+   audioParts.push(new Float32Array(audio));diacritized.push(packet.marked);
+ }
  // Limit each call to bounded phrases for the model's maximum 512-token graph.
  async function read(piece){
    const phrases=JSON.parse(py('get_parts',piece));
@@ -100,19 +116,23 @@ async function run(data){
       if(m>0){await read(words.slice(0,m).join(' '));await read(words.slice(m).join(' '));return;}
    }
    let ds=[];
-   for(const p of phrases)ds.push(await tashkeel(p));
+   for(const p of phrases)ds.push(await tashkeel(p,diacritizer));
    const packet=JSON.parse(py('get_packet',piece,JSON.stringify(ds)));
    if(packet.ids.length>500){
      const words=piece.split(/\s+/),m=Math.floor(words.length/2);if(!m)throw Error('كلمة طويلة جدًا.');await read(words.slice(0,m).join(' '));await read(words.slice(m).join(' '));return;
    }
-   status('جارٍ توليد الصوت…');
-   const n=packet.ids.length;
-   const result=await speech.run({tokens:tensor(packet.ids,[1,n]),stress:tensor(packet.stress,[1,n]),voice:tensor([voice],[1]),speed:one(speed),pitch_shift:one(pitch*.058),pitch_range:one(range)});
-   const audio=result.audio.data;
-   if(!audio.length||!audio.every(Number.isFinite))throw Error('لم ينتج النموذج صوتًا صالحًا.');
-   audioParts.push(new Float32Array(audio));diacritized.push(packet.marked);
+   await renderPacket(packet);
  }
- for(const c of chunks)if(c.trim())await read(c.trim());
+ // The public example sentences have exact precomputed CATT phoneme inputs,
+ // not prerecorded audio. Every voice, speed and pitch is synthesized live.
+ if(presets.has(input)){
+   for(const packet of presets.get(input))await renderPacket(packet);
+ }else{
+   await initPython();
+   const text=py('expand_numbers',input);
+   const chunks=text.match(/[^.!?؟…]+[.!?؟…]*/g)||[];
+   for(const c of chunks)if(c.trim())await read(c.trim());
+ }
  if(!audioParts.length)throw Error('اكتب نصًا عربيًا للقراءة.');
  const gap=2880, length=audioParts.reduce((sum,p)=>sum+p.length,0)+gap*(audioParts.length-1), out=new Float32Array(length);
  let offset=0,peak=0;

@@ -22,6 +22,11 @@ button:disabled{opacity:.5;cursor:default}
 .field{margin:16px 0}.field input[type=range]{display:block;width:100%;accent-color:var(--accent);direction:ltr}
 output{font-variant-numeric:tabular-nums;color:var(--text);direction:ltr}
 .primary{width:100%;font-weight:700;margin-top:14px}
+.download-box{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.download-box h3{margin:0;font-size:15px}.download-box button{width:100%;margin-top:10px;font-weight:700}
+.download-box .hint{margin-top:5px;overflow-wrap:anywhere}
+#prepare.primary{margin-top:10px} #load-info{font-size:13px;margin-top:6px;color:var(--muted)}
+
 .examples{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 0}.examples button{font-size:12px;min-height:34px;padding:5px 9px}
 .result{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
 audio{width:100%;margin:12px 0}#marked{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.8;background:var(--bg);padding:12px;border-radius:8px;margin-top:8px}
@@ -42,7 +47,8 @@ progress{width:100%;accent-color:var(--accent);height:8px} [hidden]{display:none
 <textarea id="text" maxlength="3000" aria-label="النص المراد قراءته">تقع مدينة القاهرة على ضفاف نهر النيل، وهي من أكبر المدن في العالم العربي.</textarea>
 <div class="rowline"><span class="hint" id="count"></span><button id="clear" type="button">مسح</button></div>
 <div class="examples" id="examples" aria-label="عبارات تجريبية"></div>
-<button id="speak" class="primary" type="button">توليد الصوت</button><p id="status" role="status">يُحمّل النموذج والتشكيل وبيئة التشغيل عند أول استخدام (نحو 135 ميجابايت للنموذج الافتراضي).</p><progress id="progress" hidden></progress>
+<div class="download-box"><h3>ملفات التشغيل المحلية</h3><p id="load-info" role="status">جارٍ حساب الحجم المطلوب…</p><button id="prepare" class="primary" type="button" disabled>تحميل الملفات</button><progress id="download-progress" hidden></progress><p class="hint" id="download-state">لن يبدأ تنزيل النموذج قبل الضغط على الزر.</p></div>
+<button id="speak" class="primary" type="button" disabled>توليد الصوت</button><p id="status" role="status">بعد تحميل الملفات المطلوبة يمكنك توليد الصوت محليًا.</p><progress id="progress" hidden></progress>
 <div class="result" id="result" hidden><h2>الصوت الناتج</h2><audio id="player" controls></audio><p class="hint" id="metrics"></p><a class="button" id="download" download="tiny-voca.wav">تنزيل WAV</a><h2 style="margin-top:18px">النص الذي قرأه النموذج</h2><p id="marked"></p></div>
 </section>
 <aside class="card"><h2>إعدادات الصوت</h2><p class="hint">اختر النموذج ونبرة الأداء.</p>
@@ -51,8 +57,9 @@ progress{width:100%;accent-color:var(--accent);height:8px} [hidden]{display:none
 <div class="field"><div class="rowline"><label for="speed">السرعة</label><output id="speed-value">1.00×</output></div><input id="speed" type="range" min=".6" max="1.6" step=".05" value="1"></div>
 <div class="field"><div class="rowline"><label for="pitch">طبقة الصوت (نصف نغمة)</label><output id="pitch-value">0</output></div><input id="pitch" type="range" min="-4" max="4" step=".5" value="0"></div>
 <div class="field"><div class="rowline"><label for="intonation">مدى التنغيم</label><output id="intonation-value">1.0</output></div><input id="intonation" type="range" min="0" max="2" step=".1" value="1"></div>
+<div class="field"><label for="diacritizer">التشكيل التلقائي</label><select id="diacritizer"><option value="compact" selected>خفيف · 27 MB</option><option value="full">كامل · 93 MB</option></select><p class="hint">يُحمّل عند كتابة نص غير موجود في الأمثلة فقط.</p></div>
 <div class="settings-foot"><button id="reset" type="button">استعادة الإعدادات الافتراضية</button></div>
-<p class="hint" style="margin-top:12px">يدعم النموذج الفصحى. الأصوات اصطناعية، والتشكيل التلقائي محلي عبر CATT؛ قد يستغرق التحميل الأول وقتًا حسب اتصالك.</p>
+<p class="hint" style="margin-top:12px">يدعم النموذج الفصحى. الأصوات اصطناعية، والتشكيل التلقائي محلي عبر CATT. النص المخصّص مع التشكيل الخفيف يحتاج نحو 74 ميجابايت إجمالًا أول مرة.</p>
 </aside></div>
 <footer class="footer"><span>Tiny Voca · ONNX Runtime Web · Apache 2.0</span><a href="https://huggingface.co/oddadmix/tiny-voca-arabic-v2.1" target="_blank" rel="noopener">مصدر النموذج ↗</a></footer>
-</main><script src="./app.js"></script></body></html>
+</main><script src="./app.js?v=3"></script></body></html>

@@ -5,7 +5,7 @@ const html=fs.readFileSync('tts/index.html','utf8'), app=fs.readFileSync('tts/ap
 test('MSA male assistant and second model-card example are the defaults',()=>{
  assert.match(html,/<option value="1" selected>مساعد — رجل/);
  assert.match(html,/تقع مدينة القاهرة على ضفاف نهر النيل، وهي من أكبر المدن في العالم العربي\./);
- assert.match(app,/model:'full',voice:'1',speed:'1',pitch:'0',intonation:'1'/);
+ assert.match(app,/model:'full',voice:'1',speed:'1',pitch:'0',intonation:'1',diacritizer:'compact'/);
 });
 test('all publicly available variants and eight voices use repository-local ONNX models',()=>{
  for(const id of ['full','micro','nano','pico','femto','atto']){
@@ -20,7 +20,18 @@ test('all publicly available variants and eight voices use repository-local ONNX
  assert.ok(!worker.includes('https://'));
 });
 test('settings and navigation are available without loading TTS inference in ASR',()=>{
- for(const name of ['model','voice','speed','pitch','intonation','speak','download','reset'])assert.ok(html.includes('id="'+name+'"'));
+ for(const name of ['model','voice','speed','pitch','intonation','speak','download','reset','diacritizer'])assert.ok(html.includes('id="'+name+'"'));
  assert.match(fs.readFileSync('index.html','utf8'),/href="\.\/tts\/">النص إلى صوت/);
  assert.ok(!fs.readFileSync('index.html','utf8').includes('tts/worker.js'));
+});
+test('model transfer is explicitly gated and listed in an exact-size manifest',()=>{
+ const manifest=JSON.parse(fs.readFileSync('tts/manifest.json'));
+ for(const list of Object.values(manifest))for(const f of list)assert.equal(fs.statSync('tts/'+f.path).size,f.bytes);
+ assert.equal(manifest.full.reduce((s,f)=>s+f.bytes,0),21374796);
+ assert.ok(manifest.compact.reduce((s,f)=>s+f.bytes,0)<28e6);
+ assert.match(html,/id="prepare"[^>]*disabled/);
+ assert.match(html,/id="speak"[^>]*disabled/);
+ assert.match(app,/X-TinyASR-Download/);
+ assert.match(worker,/presets.has\(input\)/);
+ const asr=fs.readFileSync('index.html','utf8');assert.match(asr,/id="asr-prepare"/);assert.match(asr,/await gateASR\(\)/);
 });

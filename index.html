@@ -163,12 +163,18 @@ body.recording .wave i{animation:wave .9s ease-in-out infinite alternate;animati
   <div class="workspace">
     <section class="card input-panel" aria-label="مصدر الصوت">
       <h2 class="panel-title">ابدأ التفريغ</h2><p class="panel-caption">اختر طريقة إدخال الصوت واللغة.</p>
+      <div id="asr-download-box" style="border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:12px;margin-bottom:12px">
+        <strong style="font-size:14px">ملفات التشغيل المحلية</strong>
+        <div id="asr-download-size" class="sub" role="status">جارٍ حساب الحجم المطلوب…</div>
+        <button id="asr-prepare" class="primary" style="width:100%;margin-top:8px" disabled>تحميل الملفات</button>
+        <div class="sub" style="margin-top:6px">لن يُنزّل نموذج التفريغ قبل موافقتك.</div>
+      </div>
       <div class="record-area"><div class="wave" aria-hidden="true"><i style="--h:12px;--d:-.3s"></i><i style="--h:23px;--d:-.5s"></i><i style="--h:33px;--d:-.1s"></i><i style="--h:18px;--d:-.7s"></i><i style="--h:27px;--d:-.4s"></i><i style="--h:12px;--d:-.2s"></i></div><button id="mic" class="primary" disabled>● تسجيل الصوت</button><div id="record-clock" hidden>00:00</div></div>
       <label class="file" id="filebtn" tabindex="0"><svg class="small-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg> تفريغ ملف صوتي أو فيديو<input type="file" id="file" accept="audio/*,video/*" disabled></label>
       <div class="controls"><span><label class="lbl" for="model">لغة النموذج</label><select id="model" disabled></select></span><span id="langwrap"><label class="lbl" for="lang">اللهجة / اللغة</label><select id="lang" disabled></select></span></div>
-      <div class="pill loading" id="modelpill" role="status"><span class="dot"></span><span id="modelstate">جارٍ تجهيز المحرك…</span></div>
+      <div class="pill loading" id="modelpill" role="status"><span class="dot"></span><span id="modelstate">بانتظار تحميل الملفات</span></div>
       <span id="cache-state">الموديل العربي مضمّن مع الموقع.</span>
-      <div id="dl" hidden aria-live="polite"></div><div id="status" role="status">جارٍ التحميل…</div><div id="lid" hidden></div>
+      <div id="remote-confirm" aria-live="polite"></div><div id="dl" hidden aria-live="polite"></div><div id="status" role="status">حمّل الملفات للبدء.</div><div id="lid" hidden></div>
       <video id="player" controls playsinline></video>
     </section>
     <section class="card output-card" aria-label="النص المفرغ">
@@ -198,7 +204,7 @@ body.recording .wave i{animation:wave .9s ease-in-out infinite alternate;animati
       <small>يُطبَّق على النماذج المحمّلة بعد التغيير (أعد تحميل الصفحة لتطبيقه فوراً).</small></div>
     <div class="row"><label>التحميل المسبق للنموذج العربي
       <span class="switch"><input type="checkbox" id="set-preload" checked><i></i></span></label>
-      <small>يحمّل <span dir="ltr">ar.tzf</span> (~31MB) في الخلفية فور فتح الصفحة.</small></div>
+      <small>يجهّز النموذج العربي بعد الموافقة على تنزيل الملفات، ليبدأ التسجيل فورًا بعد اكتمال التحميل.</small></div>
     <div class="row"><label>عدد أنوية المعالجة
       <select id="set-threads">
         <option value="0">تلقائي</option><option value="1">1 — أبطأ، أخف</option><option value="2">2</option><option value="4">حتى 4</option>
@@ -739,7 +745,7 @@ async function boot() {
   $("model").value = [...$("model").options].some(o=>o.value===preferred) ? preferred : String(ar);
   fillLangs();
   lidBoot().catch(err => console.warn("tinylid:", err));
-  const [wasm, vad, para, mt] = await Promise.all([
+  let [wasm, vad, para, mt] = await Promise.all([
     pick("tinyasr"),
     fetchBundledOrRemote(BASE + "silero_vad.onnx").then(r => r.arrayBuffer()).then(gunzip),
     fetchBundledOrRemote(BASE + "tinypar.tpar").then(r => r.arrayBuffer()).then(gunzip).catch(() => null),
@@ -751,6 +757,17 @@ async function boot() {
   worker.postMessage({ type: "init", wasm, vad, para, mt, threads, beam: SETTINGS.beam, helper: $("helper-src").textContent }, [wasm, vad].concat(para ? [para] : []).concat(mt ? [mt] : []));
 }
 
+// Additional language weights likewise need explicit approval (including auto-detected languages).
+function confirmAdditionalModel(M){
+  return new Promise((resolve,reject)=>{
+    const box=document.createElement("div");box.style.cssText="border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:10px;display:grid;gap:8px";
+    const details=document.createElement("span");details.textContent="نموذج لغة إضافي: "+M.langs.map(langName).join("، ")+" · نحو "+M.mb+" MB";
+    const yes=document.createElement("button");yes.className="primary";yes.textContent="تحميل النموذج ("+M.mb+" MB)";
+    const no=document.createElement("button");no.textContent="إلغاء";
+    box.append(details,yes,no);$("remote-confirm").append(box);
+    yes.onclick=()=>{box.remove();resolve();};no.onclick=()=>{box.remove();reject(new Error("أُلغِي تنزيل النموذج."));};
+  });
+}
 // download a model (with progress) and hand it to the worker; resolves once it is loaded there
 function getModel(i) {
   const M = MODELS[i];
@@ -761,6 +778,7 @@ function getModel(i) {
     const dl = $("dl"); dl.hidden = false;
     const show = (a,b) => dl.innerHTML = `${M.file === "ar.tzf" && cachedArabic ? "جارٍ قراءة النموذج المحفوظ" : "جارٍ تنزيل النموذج"}… <progress value="${a}" max="${b||1}"></progress> ${(a/1e6).toFixed(1)} / ${(b/1e6).toFixed(1)} MB`;
     try {
+      if(M.file!=="ar.tzf") await confirmAdditionalModel(M);
       const r = await fetchBundledOrRemote(BASE + M.file);
       const total = +r.headers.get("content-length") || M.mb * 1e6, rd = r.body.getReader(), parts = [];
       let got = 0; show(0, total);
@@ -820,7 +838,7 @@ function setModelPill(text, cls) { const p = $("modelpill"); if (!p) return; p.c
 function onWorker(ev) {
   const m = ev.data;
   if (m.type === "ready") {
-    ready = true; busy(false);
+    ready = true; busy(false); $("asr-download-box").hidden=true;
     status(`جاهز${m.threads > 1 ? ` (${m.threads} أنوية)` : ""}.`);
     // settings: preload the Arabic model in the background so the first recording is instant (mic/file calls join the same download)
     if (SETTINGS.preload) {
@@ -1193,6 +1211,34 @@ function transcriptText(){ const words = ws => ws.map((w,i)=>(i&&!w.join&&!w.tex
 $("copytxt").onclick = async () => { const t = transcriptText(); if (!t) { status("لا يوجد نص بعد."); return; } try { await navigator.clipboard.writeText(t); status("نُسخ النص إلى الحافظة."); } catch (err) { status("تعذّر النسخ: " + esc(err.message)); } };
 $("downtxt").onclick = () => { const t = transcriptText(); if (!t) { status("لا يوجد نص بعد."); return; } const a = document.createElement("a"), d = new Date(); a.href = URL.createObjectURL(new Blob([t], { type: "text/plain;charset=utf-8" })); a.download = `tinyasr-${d.toISOString().slice(0, 19).replace(/[T:]/g, "-")}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); status("تم تنزيل النص."); };
 
+// Model download gate for the ASR tab. Lightweight site assets can render immediately.
+const startupBytes = {"tinyasr-relaxed.wasm":881201,"tinyasr.wasm":885977,"tinyasr-mt.wasm":940066,"tinyasr-mt-relaxed.wasm":935138,"models/tinypar.tpar.gz":714848,"models/silero_vad.onnx.gz":1936861,"models/tinylid.bin.gz":3878012,"models/ar.tzf.gz":31288207};
+async function startupPlan(){
+  const cache=await assetCache(), files=["models/ar.tzf.gz","models/silero_vad.onnx.gz","models/tinylid.bin.gz","models/tinypar.tpar.gz"];
+  for(const name of (threads>1?["tinyasr","tinyasr-mt"]:["tinyasr"])){
+    const relaxed=name+"-relaxed.wasm", plain=name+".wasm";
+    const hit=cache&&await cache.match(new URL(relaxed,location.href).href);
+    if(hit){files.push(relaxed);if(!WebAssembly.validate(await hit.arrayBuffer()))files.push(plain);}
+    else {files.push(relaxed,plain);}
+  }
+  const missing=[];
+  for(const f of files){if(!cache||!await cache.match(new URL(f,location.href).href))missing.push(f);}
+  return {max:files.reduce((n,f)=>n+startupBytes[f],0),remaining:missing.reduce((n,f)=>n+startupBytes[f],0)};
+}
+let asrStarting=false;
+async function beginASR(){
+  if(asrStarting)return;
+  asrStarting=true;$("asr-prepare").disabled=true;$("asr-prepare").textContent="جارٍ تجهيز الملفات…";
+  try{await boot();}catch(err){asrStarting=false;$("asr-prepare").disabled=false;$("asr-prepare").textContent="إعادة المحاولة";status("تعذّر تجهيز المحرك: "+esc(err.message));}
+}
+async function gateASR(){
+  const plan=await startupPlan();
+  $("asr-download-size").textContent="الحجم: حتى "+(plan.max/1e6).toFixed(1)+" MB · المتبقي: حتى "+(plan.remaining/1e6).toFixed(1)+" MB";
+  $("asr-prepare").onclick=beginASR;
+  if(plan.remaining===0){$("asr-prepare").textContent="الملفات محفوظة";await beginASR();}
+  else {$("asr-prepare").textContent="تحميل الملفات (حتى "+(plan.remaining/1e6).toFixed(1)+" MB)";$("asr-prepare").disabled=false;setModelPill("بانتظار التحميل","idle");}
+}
+
 // threads need the page cross-origin isolated (COOP / COEP headers), which a static host (GitHub Pages) can't send:
 // sw.js adds them to every response; the first visit reloads once it controls the page (once: if isolation still
 // fails, e.g. service workers off, the page runs on one thread)
@@ -1202,7 +1248,7 @@ async function initialize(){
       if(!self.crossOriginIsolated && sessionStorage.getItem("tinyasr.coi")!=="1"){sessionStorage.setItem("tinyasr.coi","1");location.reload();return;}
     }catch(err){console.warn("sw.js:",err);}
   }
-  await boot();
+  await gateASR();
 }
 initialize().catch(err=>status("تعذّر تجهيز المحرك: "+esc(err.message)));
 </script>

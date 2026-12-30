@@ -1,9 +1,11 @@
 // Keep the app shell available offline and provide cross-origin isolation on GitHub Pages.
 // Model and WASM cache is managed by index.html with a separate asset-version key.
-const SHELL = "tinyasr-shell-v4";
+const SHELL = "tinyasr-shell-v6";
+// Preserve already cached, unchanged binary models/runtime from v4.
+const ASSETS = "tinyasr-shell-v4";
 self.addEventListener("install", ev => ev.waitUntil((async () => {
   const cache = await caches.open(SHELL);
-  const paths = ["index.html","flat.css","tts/index.html","tts/app.js",
+  const paths = ["index.html","flat.css","tts/index.html","tts/app.js?v=3","tts/presets.json","tts/manifest.json",
     "fonts/IBMPlexSansArabic-Regular.ttf","fonts/IBMPlexSansArabic-Medium.ttf","fonts/IBMPlexSansArabic-Bold.ttf"];
   await Promise.all(paths.map(async path => {
     const url = new URL(path,self.registration.scope).href;
@@ -41,11 +43,15 @@ self.addEventListener("fetch", ev => {
     }
     const url = new URL(req.url);
     if(url.origin===self.location.origin && (url.pathname.startsWith(new URL("fonts/",self.registration.scope).pathname) || url.pathname.startsWith(new URL("tts/",self.registration.scope).pathname) || url.pathname===new URL("flat.css",self.registration.scope).pathname)){
-      const cache = await caches.open(SHELL);
+      const binary = ["tts/models/","tts/runtime/","tts/frontend/"].some(p => url.pathname.startsWith(new URL(p,self.registration.scope).pathname));
+      const cache = await caches.open(binary ? ASSETS : SHELL);
       const hit = await cache.match(req);
       if(hit) return isolated(hit);
+      if(binary && req.headers?.get("X-TinyASR-Download") !== "1")
+        return new Response("Download the required files first.", {status:409});
       const res = await fetch(req);
-      if(res.ok) await cache.put(req,res.clone()).catch(()=>{});
+      // The page streams the explicit binary download into Cache Storage and reports progress.
+      if(!binary && res.ok) await cache.put(req,res.clone()).catch(()=>{});
       return isolated(res);
     }
     return isolated(await fetch(req));
