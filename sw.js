@@ -1,7 +1,16 @@
 // Keep the app shell available offline and provide cross-origin isolation on GitHub Pages.
 // Model and WASM cache is managed by index.html with a separate asset-version key.
-const SHELL = "tinyasr-shell-v2";
-self.addEventListener("install", () => self.skipWaiting());
+const SHELL = "tinyasr-shell-v4";
+self.addEventListener("install", ev => ev.waitUntil((async () => {
+  const cache = await caches.open(SHELL);
+  const paths = ["index.html","flat.css","tts/index.html","tts/app.js",
+    "fonts/IBMPlexSansArabic-Regular.ttf","fonts/IBMPlexSansArabic-Medium.ttf","fonts/IBMPlexSansArabic-Bold.ttf"];
+  await Promise.all(paths.map(async path => {
+    const url = new URL(path,self.registration.scope).href;
+    try { const response = await fetch(url); if(response.ok) await cache.put(url,response); } catch {}
+  }));
+  await self.skipWaiting();
+})()));
 self.addEventListener("activate", ev => ev.waitUntil(self.clients.claim()));
 function isolated(res) {
   if (res.status === 0) return res;
@@ -17,7 +26,9 @@ self.addEventListener("fetch", ev => {
   ev.respondWith((async () => {
     if (req.mode === "navigate" && new URL(req.url).origin === self.location.origin) {
       const cache = await caches.open(SHELL);
-      const key = new URL("index.html", self.registration.scope).href;
+      const scope = new URL(self.registration.scope);
+      const requested = new URL(req.url);
+      const key = new URL(requested.pathname.startsWith(new URL("tts/",scope).pathname) ? "tts/index.html" : "index.html",scope).href;
       try {
         const res = await fetch(req);
         if (res.ok) await cache.put(key, res.clone()).catch(() => {});
@@ -29,7 +40,7 @@ self.addEventListener("fetch", ev => {
       }
     }
     const url = new URL(req.url);
-    if(url.origin===self.location.origin && url.pathname.startsWith(new URL("fonts/",self.registration.scope).pathname)){
+    if(url.origin===self.location.origin && (url.pathname.startsWith(new URL("fonts/",self.registration.scope).pathname) || url.pathname.startsWith(new URL("tts/",self.registration.scope).pathname) || url.pathname===new URL("flat.css",self.registration.scope).pathname)){
       const cache = await caches.open(SHELL);
       const hit = await cache.match(req);
       if(hit) return isolated(hit);

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="icon" href="../icon.svg" type="image/svg+xml"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TinyASR | النص إلى صوت</title><meta name="description" content="تجربة Tiny Voca العربية لتحويل النص إلى صوت محليًا في المتصفح.">
+<style>
+@font-face{font-family:"Plex Arabic";src:url("../fonts/IBMPlexSansArabic-Regular.ttf");font-weight:400;font-display:swap}
+@font-face{font-family:"Plex Arabic";src:url("../fonts/IBMPlexSansArabic-Medium.ttf");font-weight:500 600;font-display:swap}
+@font-face{font-family:"Plex Arabic";src:url("../fonts/IBMPlexSansArabic-Bold.ttf");font-weight:700 900;font-display:swap}
+body{margin:0;font-size:15px;line-height:1.65}
+main{max-width:1000px;margin:auto;padding:22px 18px 48px}
+header.top,.brand,.tools,.hero,.rowline{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand strong{font-size:17px;display:block;direction:ltr;text-align:right;line-height:1.2}
+.brand small,.sub,.hint,.footer{font-size:13px;color:var(--muted)}.brandmark{width:43px;height:43px;display:grid;place-items:center;flex:none}.brandmark svg{width:25px}
+h1,h2,p{margin:0}h2{font-size:17px;line-height:1.5;margin-bottom:4px} .hero .sub{font-size:15px}
+.workspace{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(260px,.78fr);gap:16px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);padding:20px}
+label{display:block;color:var(--muted);font-size:13px;margin-bottom:5px}
+textarea,select,button,a.button{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:8px;padding:10px 12px}
+textarea{resize:vertical;min-height:165px;width:100%;line-height:1.95;margin:12px 0 4px}
+select{width:100%;min-width:0;min-height:44px}
+button,a.button{cursor:pointer;text-decoration:none;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px}
+button:disabled{opacity:.5;cursor:default}
+.field{margin:16px 0}.field input[type=range]{display:block;width:100%;accent-color:var(--accent);direction:ltr}
+output{font-variant-numeric:tabular-nums;color:var(--text);direction:ltr}
+.primary{width:100%;font-weight:700;margin-top:14px}
+.examples{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 0}.examples button{font-size:12px;min-height:34px;padding:5px 9px}
+.result{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
+audio{width:100%;margin:12px 0}#marked{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.8;background:var(--bg);padding:12px;border-radius:8px;margin-top:8px}
+#status{color:var(--muted);font-size:13px;margin-top:10px;min-height:23px}#status.error{color:#b63b30}
+progress{width:100%;accent-color:var(--accent);height:8px} [hidden]{display:none!important}
+.footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:22px}.footer a{color:var(--muted)}
+.settings-foot{border-top:1px solid var(--line);padding-top:10px} .settings-foot button{font-size:13px}
+.theme{font-size:13px;max-width:120px}
+@media(max-width:720px){.workspace{grid-template-columns:1fr}.hero{display:block}.privacy{display:block;margin-top:8px}.card{padding:16px}.brand small{display:none}.brandmark{width:36px;height:36px}.tools{gap:7px}main{padding:15px 14px 32px}.mode-nav{flex-wrap:nowrap}.theme{max-width:88px}}
+</style><link rel="stylesheet" href="../flat.css"></head>
+<body><main>
+<header class="top"><div class="brand"><span class="brandmark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 3v18M16 7v10M20 10v4"/></svg></span><div><strong>TinyASR</strong><small>مختبر الصوت العربي</small></div></div><div class="tools"><a class="button" href="https://github.com/abdullahalamodi/tinyasr-web" target="_blank" rel="noopener">GitHub</a><select id="theme" class="theme" aria-label="المظهر"><option value="auto">تلقائي</option><option value="light">فاتح</option><option value="dark">داكن</option></select></div></header>
+<nav class="mode-nav" aria-label="أدوات الصوت"><a href="../">الصوت إلى نص</a><a href="./" aria-current="page">النص إلى صوت</a></nav>
+<section class="hero"><div><h1>حوّل النص إلى صوت.</h1><p class="sub">استمع إلى العربية الفصحى بثمانية أصوات باستخدام Tiny Voca.</p></div><span class="privacy">معالجة محلية · لا يُرفع النص إلى خادم</span></section>
+<div class="workspace">
+<section class="card">
+<h2>النص</h2><p class="hint">اكتب ما تريد سماعه أو جرّب إحدى العبارات.</p>
+<textarea id="text" maxlength="3000" aria-label="النص المراد قراءته">تقع مدينة القاهرة على ضفاف نهر النيل، وهي من أكبر المدن في العالم العربي.</textarea>
+<div class="rowline"><span class="hint" id="count"></span><button id="clear" type="button">مسح</button></div>
+<div class="examples" id="examples" aria-label="عبارات تجريبية"></div>
+<button id="speak" class="primary" type="button">توليد الصوت</button><p id="status" role="status">يُحمّل النموذج والتشكيل وبيئة التشغيل عند أول استخدام (نحو 135 ميجابايت للنموذج الافتراضي).</p><progress id="progress" hidden></progress>
+<div class="result" id="result" hidden><h2>الصوت الناتج</h2><audio id="player" controls></audio><p class="hint" id="metrics"></p><a class="button" id="download" download="tiny-voca.wav">تنزيل WAV</a><h2 style="margin-top:18px">النص الذي قرأه النموذج</h2><p id="marked"></p></div>
+</section>
+<aside class="card"><h2>إعدادات الصوت</h2><p class="hint">اختر النموذج ونبرة الأداء.</p>
+<div class="field"><label for="model">النموذج</label><select id="model"><option value="full">Tiny Voca v2.1 · 4.5M</option><option value="micro">Micro Voca · 2.3M</option><option value="nano">Nano Voca · 1.2M</option><option value="pico">Pico Voca · 0.56M</option><option value="femto">Femto Voca · 0.28M</option><option value="atto">Atto Voca · 0.14M</option></select></div>
+<div class="field"><label for="voice">الصوت</label><select id="voice"><option value="0">مساعدة — امرأة</option><option value="1" selected>مساعد — رجل</option><option value="2">أخبار — امرأة</option><option value="3">أخبار — رجل</option><option value="4">قصص — امرأة</option><option value="5">قصص — رجل</option><option value="6">إعلان — امرأة</option><option value="7">إعلان — رجل</option></select></div>
+<div class="field"><div class="rowline"><label for="speed">السرعة</label><output id="speed-value">1.00×</output></div><input id="speed" type="range" min=".6" max="1.6" step=".05" value="1"></div>
+<div class="field"><div class="rowline"><label for="pitch">طبقة الصوت (نصف نغمة)</label><output id="pitch-value">0</output></div><input id="pitch" type="range" min="-4" max="4" step=".5" value="0"></div>
+<div class="field"><div class="rowline"><label for="intonation">مدى التنغيم</label><output id="intonation-value">1.0</output></div><input id="intonation" type="range" min="0" max="2" step=".1" value="1"></div>
+<div class="settings-foot"><button id="reset" type="button">استعادة الإعدادات الافتراضية</button></div>
+<p class="hint" style="margin-top:12px">يدعم النموذج الفصحى. الأصوات اصطناعية، والتشكيل التلقائي محلي عبر CATT؛ قد يستغرق التحميل الأول وقتًا حسب اتصالك.</p>
+</aside></div>
+<footer class="footer"><span>Tiny Voca · ONNX Runtime Web · Apache 2.0</span><a href="https://huggingface.co/oddadmix/tiny-voca-arabic-v2.1" target="_blank" rel="noopener">مصدر النموذج ↗</a></footer>
+</main><script src="./app.js"></script></body></html>

@@ -1,0 +1,26 @@
+/* One accent, restrained neutrals, consistent RTL layout. */
+:root { --bg:#f7f7f6; --surface:#fff; --text:#202523; --muted:#666d69; --faint:#737a76; --line:#e1e4e2; --accent:#246c53; --accent-soft:#eff5f1; --ok:#246c53; --hl:#e3efe6; --shadow:none; --radius:10px; color-scheme:light; }
+:root[data-theme=dark] { --bg:#171918; --surface:#202320; --text:#edf0ed; --muted:#b2bab4; --faint:#a3aaa4; --line:#393e3a; --accent:#94c9aa; --accent-soft:#29382e; --ok:#94c9aa; --hl:#35483b; --shadow:none; color-scheme:dark; }
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#171918;--surface:#202320;--text:#edf0ed;--muted:#b2bab4;--faint:#a3aaa4;--line:#393e3a;--accent:#94c9aa;--accent-soft:#29382e;--ok:#94c9aa;--hl:#35483b;--shadow:none;color-scheme:dark}}
+*{box-sizing:border-box}
+body { background:var(--bg);color:var(--text); font-family:"Plex Arabic",system-ui,sans-serif; }
+.card {box-shadow:none;border-radius:10px}
+.brandmark {background:transparent;color:var(--accent);border:1px solid var(--line);border-radius:9px}
+.hero {padding:28px 0 19px;align-items:center}
+.hero h1{font-size:clamp(27px,3vw,36px);font-weight:700}
+.privacy{border:0;background:none;color:var(--muted);padding:0}
+.record-area{background:var(--bg);border-radius:8px}
+.wave i{background:var(--muted)}
+#filebtn{border:1px solid var(--line);color:var(--text);border-radius:8px}
+#copytxt{color:var(--text);border-color:var(--line)}
+#out{background:var(--surface);border-radius:8px}
+#settings legend{color:var(--text)}
+button.primary{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+.mode-nav{display:flex;gap:20px;border-bottom:1px solid var(--line);margin:23px 0 0}
+.mode-nav a{position:relative;padding:10px 2px 12px;text-decoration:none;color:var(--muted);font-weight:500;font-size:15px;white-space:nowrap}
+.mode-nav a[aria-current=page]{color:var(--accent);font-weight:700}
+.mode-nav a[aria-current=page]:after{position:absolute;content:"";height:2px;background:var(--accent);bottom:-1px;left:0;right:0}
+button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:500px){.mode-nav{gap:18px;margin-top:14px}.hero{padding:20px 0 16px}.privacy{font-size:12px}.card{padding:15px}}
+
+header.top{border-bottom:0;padding-bottom:0}

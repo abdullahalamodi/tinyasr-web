@@ -80,3 +80,7 @@ node --test tests/*.test.cjs
 (Apache License 2.0 — انظر `LICENSE`). النموذج العربي وملفات الدعم موجودة في هذا
 المستودع؛ النماذج الاختيارية الأخرى يمكن جلبها وقت التشغيل من
 https://dkaraush.github.io/tinyasr/models/.
+
+### Arabic text-to-speech (Tiny Voca)
+
+The site also includes a separate [text-to-speech workspace](https://abdullahalamodi.github.io/tinyasr-web/tts/) with eight synthetic MSA voices, public model-size variants, speed, pitch shift, intonation, automatic diacritization, and WAV export. The default is Tiny Voca Arabic v2.1, assistant male, speed 1, neutral pitch, normal intonation, and the second published model-card sample. Text never leaves the browser. The first use of the default model downloads approximately 135 MB (including CATT and runtime); the ASR page does not load these assets. Assets are cached by the service worker. See [TTS sources and attribution](tts/NOTICE.md).
