@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="icon" href="../icon.svg" type="image/svg+xml"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مختبر الصوت | Tiny Voca Mix عربي–إنجليزي</title><meta name="description" content="تجربة تحويل النص العربي الممزوج بالإنجليزية إلى صوت بصوتين اصطناعيين، بنموذج مفتوح المصدر مضغوط يعمل داخل المتصفح.">
+<style>
+@font-face{font-family:"Plex Arabic";src:url("../fonts/IBMPlexSansArabic-Regular.ttf");font-weight:400;font-display:swap}
+@font-face{font-family:"Plex Arabic";src:url("../fonts/IBMPlexSansArabic-Medium.ttf");font-weight:500 600;font-display:swap}
+@font-face{font-family:"Plex Arabic";src:url("../fonts/IBMPlexSansArabic-Bold.ttf");font-weight:700 900;font-display:swap}
+body{margin:0;font-size:15px;line-height:1.65}
+main{max-width:1000px;margin:auto;padding:22px 18px 48px}
+header.top,.brand,.tools,.hero,.rowline{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand strong{font-size:17px;display:block;direction:ltr;text-align:right;line-height:1.2}
+.brand small,.sub,.hint,.footer{font-size:13px;color:var(--muted)}.brandmark{width:43px;height:43px;display:grid;place-items:center;flex:none}.brandmark svg{width:25px}
+h1,h2,p{margin:0}h2{font-size:17px;line-height:1.5;margin-bottom:4px} .hero .sub{font-size:15px}
+.workspace{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(260px,.78fr);gap:16px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);padding:20px}
+label{display:block;color:var(--muted);font-size:13px;margin-bottom:5px}
+textarea,select,button,a.button{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:8px;padding:10px 12px}
+textarea{resize:vertical;min-height:165px;width:100%;line-height:1.95;margin:12px 0 4px}
+select{width:100%;min-width:0;min-height:44px}
+button,a.button{cursor:pointer;text-decoration:none;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px}
+button:disabled{opacity:.5;cursor:default}
+.field{margin:16px 0}.field input[type=range]{display:block;width:100%;accent-color:var(--accent);direction:ltr}
+output{font-variant-numeric:tabular-nums;color:var(--text);direction:ltr}
+.primary{width:100%;font-weight:700;margin-top:14px}
+.download-box{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.download-box h3{margin:0;font-size:15px}.download-box button{width:100%;margin-top:10px;font-weight:700}
+.download-box .hint{margin-top:5px;overflow-wrap:anywhere}
+#prepare.primary{margin-top:10px} #load-info{font-size:13px;margin-top:6px;color:var(--muted)}
+
+.examples{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 0}.examples button{font-size:12px;min-height:34px;padding:5px 9px}
+.result{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
+audio{width:100%;margin:12px 0}#marked{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.8;background:var(--bg);padding:12px;border-radius:8px;margin-top:8px}
+#status{color:var(--muted);font-size:13px;margin-top:10px;min-height:23px}#status.error{color:#b63b30}
+progress{width:100%;accent-color:var(--accent);height:8px} [hidden]{display:none!important}
+.footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:22px}.footer a{color:var(--muted)}
+.settings-foot{border-top:1px solid var(--line);padding-top:10px} .settings-foot button{font-size:13px}
+.theme{font-size:13px;max-width:120px}
+@media(max-width:720px){.workspace{grid-template-columns:1fr}.hero{display:block}.privacy{display:block;margin-top:8px}.card{padding:16px}.brand small{display:none}.brandmark{width:36px;height:36px}.tools{gap:7px}main{padding:15px 14px 32px}.mode-nav{flex-wrap:nowrap}.theme{max-width:88px}}
+.text-actions{display:flex;gap:8px;margin-top:12px}.text-actions>*{flex:1}.text-actions .primary{margin:0}#marked-box{margin-top:15px}#marked{min-height:100px;resize:vertical}.case-control{display:flex;gap:8px;align-items:center;color:var(--text)}.case-control input{accent-color:var(--accent)}
+</style><link rel="stylesheet" href="../flat.css"><link rel="stylesheet" href="../model-nav.css"></head>
+<body class="model-shell" data-model="mixed"><aside class="model-sidebar" data-model-nav data-root="../" aria-label="قائمة النماذج"><a href="../" class="nav-brand"><span class="nav-brand-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 3v18M16 7v10M20 10v4"/></svg></span><span><strong>مختبر الصوت</strong><small>نماذج مفتوحة المصدر</small></span></a><button class="nav-toggle" aria-expanded="false" aria-controls="model-list">☰ النماذج</button><nav class="model-list" id="model-list"><p class="model-label">النماذج المحلية</p><div class="model-items"><a class="model-link" href="../">الصوت إلى نص</a><a class="model-link" href="../whisper/">Whisper.cpp</a><a class="model-link" href="../tts/">النص إلى صوت</a><a class="model-link" href="./" aria-current="page">Tiny Voca Mix</a></div></nav><div class="nav-foot">صوت ↔ نص داخل المتصفح.<br>التحميل فقط بعد موافقتك.</div></aside><main>
+<header class="top"><div class="brand"><span class="brandmark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 3v18M16 7v10M20 10v4"/></svg></span><div><strong>Tiny Voca Mix</strong><small>تحويل النص العربي المختلط إلى صوت</small></div></div><div class="tools"><a class="button" href="https://github.com/abdullahalamodi/tinyasr-web" target="_blank" rel="noopener">GitHub</a><select id="theme" class="theme" aria-label="المظهر"><option value="auto">تلقائي</option><option value="light">فاتح</option><option value="dark">داكن</option></select></div></header>
+<section class="hero"><div><h1>عربي وإنجليزي في صوت واحد.</h1><p class="sub">نموذج Tiny Voca Code-Switching يقرأ العربية الفصحى والمصطلحات الإنجليزية في الجملة نفسها، بصوت رجل أو امرأة.</p></div><span class="privacy">معالجة محلية · لا يُرفع النص إلى خادم</span></section>
+<div class="workspace">
+<section class="card">
+<h2>النص</h2><p class="hint">اكتب ما تريد سماعه أو جرّب إحدى العبارات.</p>
+<textarea id="text" maxlength="3000" aria-label="النص المراد قراءته">أرسلت لك رابط الـ meeting على WhatsApp، لا تنس مراجعة الـ slides قبل الاجتماع.</textarea>
+<div class="rowline"><span class="hint" id="count"></span><button id="clear" type="button">مسح</button></div>
+<div class="examples" id="examples" aria-label="عبارات تجريبية"></div>
+<div class="download-box"><h3>ملفات التشغيل المحلية</h3><p id="load-info" role="status">جارٍ حساب الحجم المطلوب…</p><button id="prepare" class="primary" type="button" disabled>تحميل الملفات</button><progress id="download-progress" hidden></progress><p class="hint" id="download-state">لن يبدأ تنزيل النموذج قبل الضغط على الزر.</p></div>
+<div class="text-actions"><button id="form" type="button" disabled>تشكيل النص</button><button id="speak" class="primary" type="button" disabled>توليد الصوت</button></div><div id="marked-box" hidden><label for="marked">النص بعد التشكيل (يمكنك تعديل الحركات)</label><textarea id="marked" maxlength="7500" rows="3" aria-label="النص المشكّل القابل للتعديل"></textarea><small class="hint">صحّح التشكيل الخاطئ قبل الاستماع.</small></div><p id="status" role="status">بعد تحميل الملفات المطلوبة يمكنك توليد الصوت محليًا.</p><progress id="progress" hidden></progress>
+<div class="result" id="result" hidden><h2>الصوت الناتج</h2><audio id="player" controls></audio><p class="hint" id="metrics"></p><a class="button" id="download" download="tiny-voca-mix.wav">تنزيل WAV</a></div>
+</section>
+<aside class="card"><h2>إعدادات الصوت</h2><p class="hint">صوتان اصطناعيان · 24 kHz · نموذج مضغوط INT8</p>
+<div class="field"><label for="voice">الصوت</label><select id="voice"><option value="0" selected>رجل</option><option value="1">امرأة</option></select></div><div class="field"><div class="rowline"><label for="speed">السرعة</label><output id="speed-value">1.00×</output></div><input id="speed" type="range" min=".6" max="1.6" step=".05" value="1"></div>
+<div class="field"><div class="rowline"><label for="pitch">طبقة الصوت (نصف نغمة)</label><output id="pitch-value">0</output></div><input id="pitch" type="range" min="-4" max="4" step=".5" value="0"></div>
+<div class="field"><div class="rowline"><label for="intonation">مدى التنغيم</label><output id="intonation-value">1.0</output></div><input id="intonation" type="range" min="0" max="2" step=".1" value="1"></div>
+<div class="field"><label class="case-control"><input id="case-ending" type="checkbox"> تشكيل أواخر الكلمات</label><p class="hint">يستخدم Tashkeel Kitab للتشكيل المحلي دون تنزيل نموذج CATT الكبير.</p></div><div class="settings-foot"><button id="reset" type="button">استعادة الإعدادات الافتراضية</button></div>
+<p class="hint" style="margin-top:12px">مخصص للعربية الفصحى ممزوجة بالإنجليزية. تُنطق الإنجليزية بلكنة عربية، وقد تُهجّى الكلمات الإنجليزية غير المعروفة حرفيًا. الأصوات اصطناعية، ولا يُرفع النص أو الصوت إلى خادم.</p>
+</aside></div>
+<footer class="footer"><span>Tiny Voca Code-Switching · إعداد خفيف من مشروع وَصْل</span><a href="https://huggingface.co/oddadmix/tiny-voca-arabic-code-switching" target="_blank" rel="noopener">مصدر النموذج ↗</a><a href="https://khaled-alshamaa.github.io/ar-php/ocr/" target="_blank" rel="noopener">مشروع وَصْل ↗</a><a href="./licenses.html">المصادر والتراخيص</a></footer>
+</main><script src="./app.js?v=1"></script><script src="../model-nav.js"></script></body></html>

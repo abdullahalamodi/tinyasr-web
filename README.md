@@ -1,7 +1,6 @@
-# TinyASR Web — تفريغ صوتي عربي داخل المتصفح
+# مختبر الصوت — نماذج مفتوحة المصدر داخل المتصفح
 
-تطبيق ويب ثابت (Static) يشغّل نموذج [TinyASR](https://github.com/dkaraush/tinyasr) بـ WebAssembly
-داخل المتصفح بالكامل: لا خادم خلفي، والصوت لا يغادر جهاز المستخدم.
+مختبر ويب ثابت للنماذج الصوتية مفتوحة المصدر، للتفريغ الصوتي وتحويل النص إلى صوت عبر WebAssembly داخل المتصفح. لا خادم خلفي، ولا يُرفع الصوت أو النص. TinyASR هو أحد النماذج الأربعة المتاحة؛ بقي رابط المشروع ومساراته القديمة كما هي.
 
 ## التشغيل
 
@@ -14,8 +13,7 @@
   عند استخدام العربية. النماذج الاختيارية للغات الأخرى فقط تُحمّل من المصدر الرسمي
   إذا اختارها المستخدم.
 
-> **تنبيه صريح:** سيحمّل المتصفح ملفات النموذج مرة واحدة من موقع GitHub Pages نفسه
-> عند زيارة الموقع لأول مرة (لأنها جزء من الموقع الآن)، ثم تُخزّن في Cache Storage بإصدار محدد، وتُقرأ منه مباشرة في الزيارات التالية. إذا حذف المستخدم بيانات الموقع أو أزال المتصفح الكاش، يلزم تنزيلها مرة أخرى.
+> **تنبيه:** تُعرض أحجام ملفات التشغيل قبل التحميل، ويبدأ تنزيل النموذج عند الضغط على زر التحميل فقط. بعد اكتماله تُخزّن الملفات في Cache Storage وتُقرأ منه في الزيارات التالية؛ إذا حذف المستخدم بيانات الموقع يلزم تنزيلها مرة أخرى.
 > لا يمكن تشغيل نموذج 30MB في المتصفح من دون نقل بايتاته مرة واحدة على الأقل.
 
 ## الإعدادات (⚙️)
@@ -30,7 +28,7 @@
 | عدد الأنوية Threads | حد أقصى 1/2/4 (يحتاج إعادة تحميل) |
 | ثقة كشف اللغة tinylid | منخفضة/متوسطة/عالية — تزيح عتبات الكشف |
 | تقسيم الفقرات | تفعيل/إلغاء نموذج tinypar |
-| التحميل المسبق للعربية | تحميل `ar.tzf` المضمّن محلياً في الخلفية عند الإقلاع |
+| التحميل المسبق للعربية | تهيئة النموذج العربي بعد الموافقة على تنزيل ملفات التشغيل |
 | المظهر وحجم الخط والطوابع الزمنية | واجهة فقط |
 
 > لا توجد إعدادات مثل "Temperature" أو "حساسية VAD" — نموذج ASR ليس نموذج LLM،
@@ -91,3 +89,7 @@ The shared RTL sidebar is generated from a single registry in `model-nav.js`.
 - Whisper.cpp (`/whisper/`): multilingual speech to text (Arabic by default), two independently selectable Q5 models, language, task, thread count, timestamps, microphone, file input, copy and TXT export. Tiny download: 33,961,592 bytes (~34.0 MB) including runtime. Base download: 61,516,544 bytes (~61.5 MB) including runtime; only the selected model is transferred. See `whisper/NOTICE.md`.
 - Tiny Voca (`/tts/`): Arabic text to speech with its own settings and download gate.
 Each engine loads only on its own page, reusable local models are cached and the settings remain independent. To add another model, add its page and registry entry (and lightweight offline shell routes where applicable).
+
+- Tiny Voca Mix ([/mixed/](https://abdullahalamodi.github.io/tinyasr-web/mixed/)): نموذج Arabic Code-Switching لصوت عربي ممزوج بالإنجليزية بصوتين، صوت رجل وامرأة. النسخة المضغوطة من مشروع وَصْل بحزمة تشغيل تقارب 13.6 MB (النموذج نفسه 6.58 MB مضغوطًا)، وتشكيل محلي عبر Tashkeel Kitab. تنزيل صريح، فحص SHA-256، معالجة داخل المتصفح، WAV 24 kHz، والتحكم بالسرعة والنبرة والتشكيل. [المصادر والتراخيص](mixed/NOTICE.md).
+
+مشروع [وَصْل](https://khaled-alshamaa.github.io/ar-php/ocr/) يستخدم أيضًا TinyASR نفسه الموجود بالفعل هنا؛ أبقينا نسخة المختبر الأحدث متعددة اللهجات وإعداداتها ولم نكرر النموذج.

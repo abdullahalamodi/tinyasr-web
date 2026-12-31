@@ -1,0 +1,35 @@
+{
+  "version": "wasl-6ff6397-1",
+  "files": [
+    {
+      "path": "runtime/ort.wasm.min.js",
+      "bytes": 49926,
+      "sha256": "c6bc9f8e1d0ecc3983a57910e6a30b2230a512bcd2e0207cd64306459c3de7b4"
+    },
+    {
+      "path": "runtime/ort-wasm-simd-threaded.mjs",
+      "bytes": 20321,
+      "sha256": "90a557d15c02bac4504d95b67f431d8594635ed2a0a62a7f2cd83d090ff91d3e"
+    },
+    {
+      "path": "runtime/ort-wasm-simd-threaded.wasm.gz",
+      "bytes": 3077523,
+      "sha256": "3f183325e973af25cb71e16f408d5732eefdced1a6379b553a3173eed1587a7a"
+    },
+    {
+      "path": "models/voice.onnx.gz",
+      "bytes": 6584727,
+      "sha256": "35bcb968bed31fd23dc19ff958adadad9d0a285c2070d5d7e9271f193ebb8e08"
+    },
+    {
+      "path": "models/english.tsv.gz",
+      "bytes": 852144,
+      "sha256": "cb3da192ddf4d901199857ac7ecb8ccbcbd83ead48bdd99801b536ea12665cd0"
+    },
+    {
+      "path": "models/tashkeel-kitab.js.gz",
+      "bytes": 3012609,
+      "sha256": "29e33457657bd8557f4903ebd3a5d255f0376b35970056491074d70482b9832c"
+    }
+  ]
+}

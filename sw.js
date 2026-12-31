@@ -1,11 +1,11 @@
 // Keep the app shell available offline and provide cross-origin isolation on GitHub Pages.
 // Model and WASM cache is managed by index.html with a separate asset-version key.
-const SHELL = "tinyasr-shell-v7";
+const SHELL = "tinyasr-shell-v8";
 // Preserve already cached, unchanged binary models/runtime from v4.
 const ASSETS = "tinyasr-shell-v4";
 self.addEventListener("install", ev => ev.waitUntil((async () => {
   const cache = await caches.open(SHELL);
-  const paths = ["index.html","flat.css","model-nav.css","model-nav.js","whisper/index.html","whisper/app.js","whisper/manifest.json","tts/index.html","tts/app.js?v=3","tts/presets.json","tts/manifest.json",
+  const paths = ["index.html","flat.css","model-nav.css","model-nav.js","whisper/index.html","whisper/app.js","whisper/manifest.json","tts/index.html","tts/app.js?v=3","tts/presets.json","tts/manifest.json","mixed/index.html","mixed/app.js?v=1","mixed/manifest.json","mixed/worker.js?v=1","mixed/vendor/phonemizer.js","mixed/licenses.html",
     "fonts/IBMPlexSansArabic-Regular.ttf","fonts/IBMPlexSansArabic-Medium.ttf","fonts/IBMPlexSansArabic-Bold.ttf"];
   await Promise.all(paths.map(async path => {
     const url = new URL(path,self.registration.scope).href;
@@ -30,7 +30,8 @@ self.addEventListener("fetch", ev => {
       const cache = await caches.open(SHELL);
       const scope = new URL(self.registration.scope);
       const requested = new URL(req.url);
-      const key = new URL(requested.pathname.startsWith(new URL("tts/",scope).pathname) ? "tts/index.html" : requested.pathname.startsWith(new URL("whisper/",scope).pathname) ? "whisper/index.html" : "index.html",scope).href;
+      const path = requested.pathname.slice(scope.pathname.length);
+      const key = new URL(!path ? "index.html" : path.endsWith("/") ? path+"index.html" : path,scope).href;
       try {
         const res = await fetch(req);
         if (res.ok) await cache.put(key, res.clone()).catch(() => {});
@@ -42,8 +43,8 @@ self.addEventListener("fetch", ev => {
       }
     }
     const url = new URL(req.url);
-    if(url.origin===self.location.origin && (url.pathname.startsWith(new URL("fonts/",self.registration.scope).pathname) || url.pathname.startsWith(new URL("tts/",self.registration.scope).pathname) || url.pathname.startsWith(new URL("whisper/",self.registration.scope).pathname) || ["flat.css","model-nav.css","model-nav.js"].some(p=>url.pathname===new URL(p,self.registration.scope).pathname))){
-      const binary = ["tts/models/","tts/runtime/","tts/frontend/","whisper/models/","whisper/runtime/"].some(p => url.pathname.startsWith(new URL(p,self.registration.scope).pathname));
+    if(url.origin===self.location.origin && (url.pathname.startsWith(new URL("fonts/",self.registration.scope).pathname) || url.pathname.startsWith(new URL("tts/",self.registration.scope).pathname) || url.pathname.startsWith(new URL("whisper/",self.registration.scope).pathname) || url.pathname.startsWith(new URL("mixed/",self.registration.scope).pathname) || ["flat.css","model-nav.css","model-nav.js"].some(p=>url.pathname===new URL(p,self.registration.scope).pathname))){
+      const binary = ["tts/models/","tts/runtime/","tts/frontend/","whisper/models/","whisper/runtime/","mixed/models/","mixed/runtime/"].some(p => url.pathname.startsWith(new URL(p,self.registration.scope).pathname));
       const cache = await caches.open(binary ? ASSETS : SHELL);
       const hit = await cache.match(req);
       if(hit) return isolated(hit);
