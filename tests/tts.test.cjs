@@ -21,7 +21,7 @@ test('all publicly available variants and eight voices use repository-local ONNX
 });
 test('settings and navigation are available without loading TTS inference in ASR',()=>{
  for(const name of ['model','voice','speed','pitch','intonation','speak','download','reset','diacritizer'])assert.ok(html.includes('id="'+name+'"'));
- assert.match(fs.readFileSync('index.html','utf8'),/href="\.\/tts\/">النص إلى صوت/);
+ assert.match(fs.readFileSync('index.html','utf8'),/href="\.\/tts\/"[^>]*>النص إلى صوت/);
  assert.ok(!fs.readFileSync('index.html','utf8').includes('tts/worker.js'));
 });
 test('model transfer is explicitly gated and listed in an exact-size manifest',()=>{

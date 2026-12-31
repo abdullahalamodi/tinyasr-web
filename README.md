@@ -84,3 +84,10 @@ https://dkaraush.github.io/tinyasr/models/.
 ### Arabic text-to-speech (Tiny Voca)
 
 The site also includes a separate [text-to-speech workspace](https://abdullahalamodi.github.io/tinyasr-web/tts/) with eight synthetic MSA voices, public model-size variants, speed, pitch shift, intonation, automatic diacritization, and WAV export. The default is Tiny Voca Arabic v2.1, assistant male, speed 1, neutral pitch, normal intonation, and the second published model-card sample. Text never leaves the browser. The five model-card examples use exact precomputed phoneme packets, so the default voice model plus WASM runtime downloads approximately 33 MB; new text loads the Python frontend and compact CATT-ED INT8 models (approximately 74 MB total). Full-precision CATT remains selectable (~139 MB total). The ASR page does not load these assets. The size of required and uncached files is displayed before any heavy download; the visitor explicitly selects Download files. Assets are cached by the service worker. See [TTS sources and attribution](tts/NOTICE.md).
+
+## Local model lab navigation
+The shared RTL sidebar is generated from a single registry in `model-nav.js`.
+- TinyASR (root): Arabic speech to text and its existing controls.
+- Whisper.cpp (`/whisper/`): multilingual speech to text (Arabic by default), two independently selectable Q5 models, language, task, thread count, timestamps, microphone, file input, copy and TXT export. Tiny download: 33,961,592 bytes (~34.0 MB) including runtime. Base download: 61,516,544 bytes (~61.5 MB) including runtime; only the selected model is transferred. See `whisper/NOTICE.md`.
+- Tiny Voca (`/tts/`): Arabic text to speech with its own settings and download gate.
+Each engine loads only on its own page, reusable local models are cached and the settings remain independent. To add another model, add its page and registry entry (and lightweight offline shell routes where applicable).
